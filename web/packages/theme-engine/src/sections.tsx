@@ -34,12 +34,35 @@ function num(props: Record<string, unknown>, key: string, fallback: number): num
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-function SafeHref({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
+/**
+ * Paths that live inside a storefront. An owner writing a menu link types `/c/rice`, meaning "my
+ * rice section" — but the storefront is mounted at `/s/<slug>`, so the raw path landed on the
+ * platform's 404. A path that starts with one of these is resolved against the shop.
+ */
+const SHOP_PATHS = /^\/(c|p|cart|checkout|orders)(\/|$|\?|#)/;
+
+function shopHref(href: string, shopSlug?: string): string {
+  if (!shopSlug || !SHOP_PATHS.test(href)) return href;
+  return `/s/${shopSlug}${href}`;
+}
+
+function SafeHref({
+  href,
+  children,
+  className,
+  shopSlug,
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+  /** When given, shop-internal paths such as `/c/rice` are resolved under `/s/<slug>`. */
+  shopSlug?: string;
+}) {
   // The server already refuses a javascript: or protocol-relative href on write. This is the
   // renderer's own belt-and-braces, because a theme can also arrive from a template authored
   // before that rule existed.
   const safe = href.startsWith('/') && !href.startsWith('//')
-    ? href
+    ? shopHref(href, shopSlug)
     : href.startsWith('https://') || href.startsWith('#')
       ? href
       : '#';
@@ -270,7 +293,7 @@ function CollectionList({ resolved }: SectionProps) {
       <ul className="grid gap-3 sm:grid-cols-2">
         {collections.map((c: Record<string, unknown>) => (
           <li key={text(c, 'title')} className="rounded-lg border bg-card p-4">
-            <SafeHref href={text(c, 'href', '#')} className="font-medium">
+            <SafeHref shopSlug={resolved.shop.slug} href={text(c, 'href', '#')} className="font-medium">
               {text(c, 'title')}
             </SafeHref>
             {text(c, 'description') ? (
@@ -311,7 +334,7 @@ function Hero({ resolved }: SectionProps) {
         <p className="mt-4 text-base text-muted-foreground">{text(section.props, 'subheading')}</p>
       ) : null}
       {text(cta, 'label') ? (
-        <SafeHref href={text(cta, 'href', '#products')} className={ctaClass}>
+        <SafeHref shopSlug={resolved.shop.slug} href={text(cta, 'href', '#products')} className={ctaClass}>
           {text(cta, 'label')}
         </SafeHref>
       ) : null}
@@ -336,7 +359,7 @@ function Hero({ resolved }: SectionProps) {
           </p>
         ) : null}
         {text(cta, 'label') ? (
-          <SafeHref
+          <SafeHref shopSlug={resolved.shop.slug}
             href={text(cta, 'href', '#products')}
             className="mt-8 inline-flex h-12 items-center rounded-[var(--radius)] bg-primary-foreground px-7 text-sm font-medium text-primary transition-opacity hover:opacity-90"
           >
@@ -376,7 +399,7 @@ function Hero({ resolved }: SectionProps) {
               </p>
             ) : null}
             {text(cta, 'label') ? (
-              <SafeHref
+              <SafeHref shopSlug={resolved.shop.slug}
                 href={text(cta, 'href', '#products')}
                 className="mt-7 inline-flex h-12 items-center rounded-[var(--radius)] bg-white px-7 text-sm font-medium text-black transition-opacity hover:opacity-90"
               >
@@ -462,7 +485,7 @@ function AnnouncementBar({ resolved }: SectionProps) {
 
   return (
     <div className="bg-primary text-primary-foreground">
-      {link ? <SafeHref href={link}>{body}</SafeHref> : body}
+      {link ? <SafeHref shopSlug={resolved.shop.slug} href={link}>{body}</SafeHref> : body}
     </div>
   );
 }
@@ -489,7 +512,7 @@ function PromoBanner({ resolved }: SectionProps) {
         {text(section.props, 'heading') ? (
           <h2 className="text-2xl font-bold">{text(section.props, 'heading')}</h2>
         ) : null}
-        <SafeHref
+        <SafeHref shopSlug={resolved.shop.slug}
           href={text(section.props, 'href', '#')}
           className="rounded-md bg-white px-5 py-2 text-sm font-medium text-black"
         >
@@ -513,7 +536,7 @@ function CtaBanner({ resolved }: SectionProps) {
         <p className="mx-auto mt-2 max-w-xl text-muted-foreground">{text(section.props, 'body')}</p>
       ) : null}
       {text(cta, 'label') ? (
-        <SafeHref
+        <SafeHref shopSlug={resolved.shop.slug}
           href={text(cta, 'href', '#')}
           className="mt-5 inline-flex h-11 items-center rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground"
         >
@@ -920,7 +943,7 @@ function SiteHeader({ resolved }: SectionProps) {
       <ul className="flex flex-wrap items-center gap-x-5 gap-y-1">
         {menu.map((item: Record<string, unknown>, i: number) => (
           <li key={`${text(item, 'label', 'link')}-${i}`}>
-            <SafeHref href={text(item, 'href', '#')} className={itemClass}>
+            <SafeHref shopSlug={resolved.shop.slug} href={text(item, 'href', '#')} className={itemClass}>
               {text(item, 'label', 'Link')}
             </SafeHref>
           </li>
@@ -1050,7 +1073,7 @@ function SiteHeader({ resolved }: SectionProps) {
           <ul className="flex flex-wrap items-center gap-0.5 text-sm">
             {menu.map((item: Record<string, unknown>, i: number) => (
               <li key={`${text(item, 'label', 'link')}-${i}`}>
-                <SafeHref
+                <SafeHref shopSlug={resolved.shop.slug}
                   href={text(item, 'href', '#')}
                   className="inline-flex rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                 >
@@ -1115,7 +1138,7 @@ function SiteFooter({ resolved }: SectionProps) {
               <ul className="mt-4 space-y-2.5 text-sm">
                 {items.map((item: Record<string, unknown>, j: number) => (
                   <li key={`${text(item, 'label', 'l')}-${j}`}>
-                    <SafeHref
+                    <SafeHref shopSlug={resolved.shop.slug}
                       href={text(item, 'href', '#')}
                       className="text-muted-foreground transition-colors hover:text-primary"
                     >

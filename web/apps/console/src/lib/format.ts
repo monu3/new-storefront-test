@@ -20,9 +20,9 @@ export function paisaToRupees(minor: number | null | undefined): string {
   });
 }
 
-/** Minor units to a display amount, e.g. `NRP 1,234.56`. */
+/** Minor units to a display amount, e.g. `Rs. 1,234.56`. */
 export function formatMinor(minor: number | null | undefined): string {
-  return `NRP ${paisaToRupees(minor)}`;
+  return `Rs. ${paisaToRupees(minor)}`;
 }
 
 /**

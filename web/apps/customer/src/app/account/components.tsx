@@ -440,7 +440,7 @@ function humanStatus(status: string): string {
 }
 
 function money(minor: number): string {
-  return `NRP ${(minor / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+  return `Rs. ${(minor / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
 }
 
 function formatDate(iso: string): string {

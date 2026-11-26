@@ -132,7 +132,7 @@ export function ShopDiscounts({ auth }: { auth: AuthAdapter }) {
           {d.type === 'PERCENT'
             ? `${paisaToRupees(d.value).replace(/\.00$/, '')}%`
             : d.type === 'FIXED'
-              ? `NRP ${paisaToRupees(d.value)}`
+              ? `Rs. ${paisaToRupees(d.value)}`
               : '—'}
         </span>
       ),
@@ -143,10 +143,10 @@ export function ShopDiscounts({ auth }: { auth: AuthAdapter }) {
       render: (d) => (
         <div className="text-xs text-muted-foreground">
           {d.minOrderMinor ? (
-            <p>Min {`NRP ${paisaToRupees(d.minOrderMinor)}`}</p>
+            <p>Min {`Rs. ${paisaToRupees(d.minOrderMinor)}`}</p>
           ) : null}
           {d.maxDiscountMinor ? (
-            <p>Max off {`NRP ${paisaToRupees(d.maxDiscountMinor)}`}</p>
+            <p>Max off {`Rs. ${paisaToRupees(d.maxDiscountMinor)}`}</p>
           ) : null}
           {d.perCustomerLimit ? <p>{d.perCustomerLimit} per customer</p> : null}
           {!d.minOrderMinor && !d.maxDiscountMinor && !d.perCustomerLimit ? (
@@ -251,8 +251,6 @@ export function ShopDiscounts({ auth }: { auth: AuthAdapter }) {
         </div>
         <Button
           onClick={() => setEditing('new')}
-          style={{ background: '#22c55e', color: '#fff' }}
-          className="border-0"
         >
           <Plus className="mr-1.5 size-4" aria-hidden />
           New discount
@@ -409,7 +407,7 @@ function DiscountDialog({
           {!freeShipping ? (
             <div>
               <Label htmlFor="d-value">
-                {draft.type === 'PERCENT' ? 'Percentage off' : 'Amount off (NPR)'}
+                {draft.type === 'PERCENT' ? 'Percentage off' : 'Amount off (Rs.)'}
               </Label>
               <Input
                 id="d-value"
@@ -440,7 +438,7 @@ function DiscountDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="d-min">Minimum order (NPR)</Label>
+              <Label htmlFor="d-min">Minimum order (Rs.)</Label>
               <Input
                 id="d-min"
                 className="mt-1.5"
@@ -454,7 +452,7 @@ function DiscountDialog({
               />
             </div>
             <div>
-              <Label htmlFor="d-max">Maximum discount (NPR)</Label>
+              <Label htmlFor="d-max">Maximum discount (Rs.)</Label>
               <Input
                 id="d-max"
                 className="mt-1.5"
@@ -562,8 +560,6 @@ function DiscountDialog({
           <Button
             onClick={() => save.mutate()}
             disabled={save.isPending || draft.name.trim() === ''}
-            style={{ background: '#22c55e', color: '#fff' }}
-            className="border-0"
           >
             {save.isPending ? 'Saving…' : discount ? 'Save changes' : 'Create discount'}
           </Button>

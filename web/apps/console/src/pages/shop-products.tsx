@@ -7,7 +7,7 @@ import { ShareSheet } from '../components/share-sheet';
 
 import { authorizedFetch } from '@store-app/auth';
 import type { AuthAdapter } from '@store-app/auth';
-import { Button, Checkbox, DataTable, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input, Switch } from '@store-app/ui';
+import { Button, Checkbox, DataTable, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input } from '@store-app/ui';
 import { cn } from '@store-app/ui';
 
 /**
@@ -148,28 +148,30 @@ export function ShopProducts({ auth }: { auth: AuthAdapter }) {
       {
         key: 'stock',
         header: 'Stock',
-        className: 'whitespace-nowrap font-medium text-success',
-        render: (row: ProductRow) => row.stock.toLocaleString(),
+        className: 'whitespace-nowrap',
+        render: (row: ProductRow) =>
+          // Zero was printed in the same green as a full shelf. Out of stock is the one number on
+          // this screen that costs the owner sales, so it is the one that should stand out.
+          row.stock <= 0 ? (
+            <span className="font-medium text-destructive">Out of stock</span>
+          ) : (
+            <span className="font-medium tabular-nums">
+              {row.stock.toLocaleString()}
+              {row.variantCount > 1 ? (
+                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                  · {row.variantCount} variants
+                </span>
+              ) : null}
+            </span>
+          ),
       },
       {
         key: 'status',
         header: 'Status',
         className: 'whitespace-nowrap',
-        render: (row: ProductRow) => (
-          <span className="inline-flex items-center gap-2">
-            <Switch
-              aria-label={`${row.status === 'ACTIVE' ? 'Deactivate' : 'Activate'} ${row.name}`}
-              checked={row.status === 'ACTIVE'}
-              // Read-only here. Toggling needs the publish rules (a product needs a priced
-              // variant), so it belongs on the product's own screen where those can be explained,
-              // not as an unvalidated toggle in a table.
-              disabled
-            />
-            <span className={cn(row.status === 'ACTIVE' ? 'text-success' : 'text-muted-foreground')}>
-              {row.status === 'ACTIVE' ? 'Active' : row.status === 'DRAFT' ? 'Draft' : 'Archived'}
-            </span>
-          </span>
-        ),
+        // A pill, not a disabled switch. The switch could never be flipped here (publishing has
+        // rules that belong on the product's own screen) but it looked like it could.
+        render: (row: ProductRow) => <ProductStatus status={row.status} />,
       },
       {
         key: 'action',
@@ -356,8 +358,28 @@ export function ShopProducts({ auth }: { auth: AuthAdapter }) {
   );
 }
 
+function ProductStatus({ status }: { status: string }) {
+  const style =
+    status === 'ACTIVE'
+      ? { pill: 'bg-emerald-50 text-emerald-800 ring-emerald-200', dot: 'bg-emerald-500', label: 'Live' }
+      : status === 'DRAFT'
+        ? { pill: 'bg-muted text-muted-foreground ring-border', dot: 'bg-muted-foreground/60', label: 'Draft' }
+        : { pill: 'bg-muted text-muted-foreground ring-border', dot: 'bg-muted-foreground/30', label: 'Archived' };
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset',
+        style.pill,
+      )}
+    >
+      <span className={cn('size-1.5 rounded-full', style.dot)} aria-hidden />
+      {style.label}
+    </span>
+  );
+}
+
 function formatPrice(minor: number): string {
-  return `NRP ${(minor / 100).toLocaleString('en-US', {
+  return `Rs. ${(minor / 100).toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;

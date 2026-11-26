@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router-dom';
@@ -15,6 +15,7 @@ import {
   LayoutGrid,
   LifeBuoy,
   LogOut,
+  Menu as MenuIcon,
   PackageX,
   Percent,
   ScrollText,
@@ -26,6 +27,7 @@ import {
   Terminal,
   TrendingUp,
   Users,
+  X,
 } from 'lucide-react';
 
 import { APP_ROLE, readEnv, resolveConsoleUser } from '@store-app/auth';
@@ -54,6 +56,14 @@ export function AppShell({ auth }: { auth: AuthAdapter }) {
   const [user, setUser] = useState(() => resolveConsoleUser(auth.getSession()));
   const [profileOpen, setProfileOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  // The sidebar is a drawer below `lg`. Navigating closes it, so tapping a link on a phone lands on
+  // the page rather than leaving the menu covering it.
+  const [navOpen, setNavOpen] = useState(false);
+  useEffect(() => {
+    setNavOpen(false);
+    setHelpOpen(false);
+    setProfileOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     let cancelled = false;
@@ -179,8 +189,33 @@ export function AppShell({ auth }: { auth: AuthAdapter }) {
   return (
     <div className="flex min-h-dvh bg-background">
       {/* ------------------------------------------------------------ sidebar */}
-      <aside className="flex w-[264px] shrink-0 flex-col border-r border-border bg-secondary text-foreground">
-        <div className="p-3">
+      {navOpen ? (
+        <button
+          type="button"
+          aria-label="Close menu"
+          onClick={() => setNavOpen(false)}
+          className="fixed inset-0 z-40 bg-foreground/30 backdrop-blur-[1px] lg:hidden"
+        />
+      ) : null}
+      <aside
+        id="console-sidebar"
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 flex w-[264px] shrink-0 flex-col border-r border-border bg-secondary text-foreground transition-transform duration-200',
+          'lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0',
+          navOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full',
+        )}
+      >
+        <div className="flex items-center justify-end px-3 pt-3 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setNavOpen(false)}
+            className="rounded-lg p-2 text-muted-foreground hover:bg-card hover:text-foreground"
+          >
+            <X className="size-5" aria-hidden />
+          </button>
+        </div>
+        <div className="p-3 max-lg:pt-0">
           <div className="flex items-center gap-3 rounded-lg border border-border bg-card p-3">
             <div className="relative">
               <Avatar className="size-10 bg-primary text-primary-foreground">
@@ -227,34 +262,51 @@ export function AppShell({ auth }: { auth: AuthAdapter }) {
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3">
+        <nav aria-label="Console" className="flex-1 space-y-1 overflow-y-auto px-3">
           {nav.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               icon={item.icon}
               label={item.label}
-              active={path === item.to || path.startsWith(`${item.to}/`)}
+              active={isNavActive(item, nav, path)}
             />
           ))}
         </nav>
 
-        <div className="p-3">
-          <div className="flex items-center gap-3 rounded-lg px-3 py-3 hover:bg-card">
-            <Sparkles className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-foreground">Upgrade plan</p>
-              <p className="text-xs text-muted-foreground">Get extra benefits</p>
-            </div>
+        {ownsShop && !isAdmin ? (
+          <div className="p-3">
+            <Link
+              to="/shop/billing"
+              className="flex items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-card"
+            >
+              <Sparkles className="size-5 shrink-0 text-primary" aria-hidden />
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-foreground">Upgrade plan</p>
+                <p className="text-xs text-muted-foreground">Get extra benefits</p>
+              </div>
+            </Link>
           </div>
-        </div>
+        ) : null}
       </aside>
 
       {/* ------------------------------------------------------------ main column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-[72px] shrink-0 items-center justify-between gap-4 border-b bg-background px-6">
-          <PageTitle pathname={path} />
-          <div className="flex items-center gap-2">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:h-[72px] sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              aria-label="Open menu"
+              aria-controls="console-sidebar"
+              aria-expanded={navOpen}
+              onClick={() => setNavOpen(true)}
+              className="-ml-2 rounded-lg p-2 text-foreground hover:bg-muted lg:hidden"
+            >
+              <MenuIcon className="size-5" aria-hidden />
+            </button>
+            <PageTitle pathname={path} />
+          </div>
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {/*
               Only for a real shop. An operator who owns none was being shown "Followers: 0", which
               reads as a shop with no audience rather than as an account with no shop — and it was
@@ -263,10 +315,12 @@ export function AppShell({ auth }: { auth: AuthAdapter }) {
             {ownsShop ? (
               <Link
                 to="/shop/audience"
-                className="mr-2 inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                aria-label={`Followers: ${stats?.followers ?? 0}`}
+                className="mr-1 inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:mr-2"
               >
-                <Users className="size-4" aria-hidden />
-                Followers: {stats?.followers ?? 0}
+                <Users className="size-4 text-muted-foreground" aria-hidden />
+                <span className="hidden sm:inline">Followers</span>
+                <span className="tabular-nums">{stats?.followers ?? 0}</span>
               </Link>
             ) : null}
 
@@ -277,10 +331,12 @@ export function AppShell({ auth }: { auth: AuthAdapter }) {
                   setHelpOpen((v) => !v);
                   setProfileOpen(false);
                 }}
-                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted"
+                aria-label="Help"
+                aria-expanded={helpOpen}
+                className="inline-flex items-center gap-2 rounded-lg p-2 text-sm text-foreground hover:bg-muted sm:px-3"
               >
                 <CircleHelp className="size-5" aria-hidden />
-                Help
+                <span className="hidden sm:inline">Help</span>
               </button>
               {helpOpen ? (
                 <Menu onClose={() => setHelpOpen(false)} className="absolute right-0 top-full z-30 mt-1 w-56">
@@ -293,13 +349,16 @@ export function AppShell({ auth }: { auth: AuthAdapter }) {
               ) : null}
             </div>
 
-            <Link
-              to="/shop/reports"
-              aria-label="Reports"
-              className="rounded-lg p-2 text-foreground hover:bg-muted"
-            >
-              <FileText className="size-5" aria-hidden />
-            </Link>
+            {/* `/shop/reports` has no route yet; the icon led to Not Found. Hidden until it exists. */}
+            {SHOP_REPORTS_ENABLED ? (
+              <Link
+                to="/shop/reports"
+                aria-label="Reports"
+                className="hidden rounded-lg p-2 text-foreground hover:bg-muted sm:inline-flex"
+              >
+                <FileText className="size-5" aria-hidden />
+              </Link>
+            ) : null}
             <button
               type="button"
               aria-label="Notifications"
@@ -369,7 +428,7 @@ export function AppShell({ auth }: { auth: AuthAdapter }) {
           </div>
         </header>
 
-        <main className="flex-1 overflow-auto p-6">
+        <main id="main" className="min-w-0 flex-1 p-4 sm:p-6">
           <Outlet />
         </main>
       </div>
@@ -378,6 +437,21 @@ export function AppShell({ auth }: { auth: AuthAdapter }) {
 }
 
 // -------------------------------------------------------------------------- pieces
+
+/**
+ * Whether a nav item is the current page.
+ *
+ * <p>The root item (`/shop`, `/admin`) is a prefix of every other item, so a plain prefix match
+ * lit "Dashboard" on every screen alongside the real one. An item is active only when no longer
+ * item matches the path more specifically.
+ */
+function isNavActive(item: NavItem, all: NavItem[], path: string): boolean {
+  const matches = (n: NavItem) => path === n.to || path.startsWith(`${n.to}/`);
+  if (!matches(item)) return false;
+  return !all.some((other) => other.to.length > item.to.length && matches(other));
+}
+
+const SHOP_REPORTS_ENABLED = false;
 
 function NavLink({
   to,
@@ -417,14 +491,26 @@ function Menu({
   className?: string;
   onClose: () => void;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    // The toggle button lives outside the panel, so a click on it closes here and the button's own
+    // handler would reopen it; ignoring clicks inside the panel's parent avoids that bounce.
+    const onPointer = (e: PointerEvent) => {
+      const host = ref.current?.parentElement;
+      if (host && !host.contains(e.target as Node)) onClose();
+    };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
   }, [onClose]);
 
   return (
     <div
+      ref={ref}
       role="menu"
       className={cn(
         'z-40 min-w-48 overflow-hidden rounded-xl border bg-background p-1 shadow-lg',
@@ -477,7 +563,7 @@ function PageTitle({ pathname }: { pathname: string }) {
     .sort((a, b) => b.to.length - a.to.length)[0];
 
   return (
-    <h1 className="text-2xl font-semibold tracking-tight" data-testid="page-title">
+    <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl" data-testid="page-title">
       {specific?.label ?? item?.label ?? 'Dashboard'}
     </h1>
   );

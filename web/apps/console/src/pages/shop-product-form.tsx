@@ -309,11 +309,11 @@ export function ShopProductForm({ auth }: { auth: AuthAdapter }) {
 
                   <div className="grid gap-5 sm:grid-cols-2">
                     <Field
-                      label="Price (NPR)"
+                      label="Price (Rs.)"
                       htmlFor="product-price"
                       required
                       error={errorFor(problems, 'price')}
-                      hint="Entered in rupees; stored in paisa"
+                      hint="In rupees, e.g. 250 or 249.50"
                     >
                       <Input
                         id="product-price"
@@ -339,9 +339,9 @@ export function ShopProductForm({ auth }: { auth: AuthAdapter }) {
                   </div>
                   {compareAt ? (
                     <p className="-mt-3 text-xs text-muted-foreground">
-                      Shopfront price after discount: NRP {(compareAt / 100).toFixed(2)}{' '}
+                      Shopfront price after discount: Rs. {(compareAt / 100).toFixed(2)}{' '}
                       <span className="line-through">
-                        NRP {(toPaisa(price) / 100).toFixed(2)}
+                        Rs. {(toPaisa(price) / 100).toFixed(2)}
                       </span>
                     </p>
                   ) : null}
@@ -541,7 +541,7 @@ export function ShopProductForm({ auth }: { auth: AuthAdapter }) {
                           />
                         </div>
                         <div className="sm:col-span-3">
-                          <Label className="text-xs">Price (NPR)</Label>
+                          <Label className="text-xs">Price (Rs.)</Label>
                           <Input
                             className="mt-1"
                             type="number"
@@ -634,9 +634,8 @@ export function ShopProductForm({ auth }: { auth: AuthAdapter }) {
 
       <div className="sticky bottom-0 flex justify-end gap-3 rounded-lg border-t border-border bg-background px-5 py-3">
         <Button
+          variant="outline"
           onClick={() => navigate('/shop/products')}
-          style={{ background: '#ef4444', color: '#fff' }}
-          className="border-0"
           disabled={saving}
         >
           Discard
@@ -644,8 +643,6 @@ export function ShopProductForm({ auth }: { auth: AuthAdapter }) {
         <Button
           onClick={submit}
           disabled={saving}
-          style={{ background: '#22c55e', color: '#fff' }}
-          className="border-0"
         >
           {saving ? 'Saving…' : editing ? 'Save changes' : 'Add product'}
         </Button>

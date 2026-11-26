@@ -219,8 +219,6 @@ export function ShopMediaLibrary({ auth }: { auth: AuthAdapter }) {
           <Button
             onClick={() => fileInput.current?.click()}
             disabled={uploading}
-            style={{ background: '#22c55e', color: '#fff' }}
-            className="border-0"
           >
             <Upload className="mr-1.5 size-4" aria-hidden />
             {uploading ? 'Uploading…' : 'Upload images'}

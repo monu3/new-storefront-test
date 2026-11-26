@@ -16,7 +16,6 @@ import {
 import { authorizedFetch, postJson } from '@store-app/auth';
 import type { AuthAdapter } from '@store-app/auth';
 import {
-  Badge,
   Button,
   Checkbox,
   DataTable,
@@ -29,6 +28,7 @@ import {
 } from '@store-app/ui';
 import type { BulkTransitionResult } from '@store-app/api-client';
 import { cn } from '@store-app/ui';
+import { StatusBadge } from '../components/order-status';
 
 /**
  * The orders board (Phase 4).
@@ -262,7 +262,7 @@ export function ShopOrders({ auth }: { auth: AuthAdapter }) {
   return (
     <div className="space-y-4">
       {/* ------------------------------------------------------------- tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         {TABS.map((tab) => {
           const selected = tab.key === null ? !status : status === tab.key;
           const count = tab.key === null ? data?.totalActive ?? 0 : counts[tab.key] ?? 0;
@@ -273,7 +273,7 @@ export function ShopOrders({ auth }: { auth: AuthAdapter }) {
               onClick={() => setParam({ status: tab.key, page: 0 })}
               aria-pressed={selected}
               className={cn(
-                'inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm transition-colors',
+                'inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-4 py-2 text-sm transition-colors',
                 selected
                   ? 'border-primary bg-primary text-primary-foreground'
                   : 'bg-card text-foreground hover:bg-muted',
@@ -327,12 +327,12 @@ export function ShopOrders({ auth }: { auth: AuthAdapter }) {
                       size="sm"
                       disabled={bulk.isPending}
                       onClick={() => bulk.mutate(action.target)}
-                      style={
+                      variant={action.target === 'CANCELLED' ? 'outline' : 'default'}
+                      className={
                         action.target === 'CANCELLED'
-                          ? { background: '#fee2e2', color: '#dc2626' }
+                          ? 'border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive'
                           : undefined
                       }
-                      className={action.target === 'CANCELLED' ? 'border-0' : undefined}
                     >
                       <Icon className="mr-1.5 size-3.5" aria-hidden />
                       {action.label}
@@ -424,33 +424,16 @@ export function ShopOrders({ auth }: { auth: AuthAdapter }) {
 // ---------------------------------------------------------------------- pieces
 
 function PaymentBadge({ method }: { method: string }) {
-  const styles: Record<string, string> = {
-    ESAWA: 'bg-success/10 text-success',
-    COD: 'bg-orange-50 text-orange-700',
-    BANK_TRANSFER: 'bg-sky-50 text-sky-700',
-  };
+  // Neutral on purpose. The payment method is a fact about the order, not something to act on;
+  // colouring it competed with the status column, which is the one the owner scans.
+  const labels: Record<string, string> = { COD: 'Cash on delivery', ESAWA: 'eSewa', BANK_TRANSFER: 'Bank transfer' };
   return (
-    <Badge className={cn('font-medium', styles[method] ?? 'bg-muted text-muted-foreground')}>
-      {method.replace('_', ' ')}
-    </Badge>
-  );
-}
-
-function StatusBadge({ status }: { status: string }) {
-  // The colour is the status itself, so a shop owner reads the board by colour before reading
-  // the word. Amber is waiting on you, green is done, red is gone wrong.
-  const styles: Record<string, string> = {
-    PENDING: 'bg-warning/10 text-warning',
-    ACCEPTED: 'bg-orange-50 text-orange-700',
-    PROCESSING: 'bg-sky-50 text-sky-700',
-    SHIPPED: 'bg-indigo-50 text-indigo-700',
-    DELIVERED: 'bg-success/10 text-success',
-    CANCELLED: 'bg-destructive/10 text-destructive',
-  };
-  return (
-    <Badge className={cn('font-medium', styles[status] ?? 'bg-muted text-muted-foreground')}>
-      {status}
-    </Badge>
+    <span
+      title={labels[method] ?? method}
+      className="inline-flex items-center rounded-md border border-border bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground"
+    >
+      {method === 'COD' ? 'COD' : (labels[method] ?? method.replace('_', ' '))}
+    </span>
   );
 }
 

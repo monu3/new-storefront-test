@@ -1,12 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
-import { ArrowLeft, Ban, Check, Clock, CreditCard, MapPin, Mail, Phone, Receipt, User } from 'lucide-react';
+import { ArrowLeft, Ban, Check, CreditCard, MapPin, Mail, Phone, Receipt, User } from 'lucide-react';
 
 import { authorizedFetch, postJson } from '@store-app/auth';
 import type { AuthAdapter } from '@store-app/auth';
 import { Badge, Button, Card, CardContent, Skeleton, toast } from '@store-app/ui';
 import { cn } from '@store-app/ui';
+import { StatusBadge, statusLabel } from '../components/order-status';
 
 /**
  * One order, in full (Phase 4).
@@ -111,10 +112,7 @@ export function ShopOrderDetail({ auth }: { auth: AuthAdapter }) {
           </h2>
 
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <Badge className={cn('px-3 py-1', statusStyles[order.status] ?? 'bg-muted')}>
-              <Clock className="mr-1 size-3.5" aria-hidden />
-              {order.status}
-            </Badge>
+            <StatusBadge status={order.status} className="px-3 py-1 text-sm" />
             <Badge
               variant="outline"
               className={cn(
@@ -199,7 +197,7 @@ export function ShopOrderDetail({ auth }: { auth: AuthAdapter }) {
                       <Check className="size-3.5" aria-hidden />
                     </span>
                     <div>
-                      <p className="text-sm font-medium">{entry.status}</p>
+                      <p className="text-sm font-medium">{statusLabel(entry.status)}</p>
                       <p className="text-xs text-muted-foreground">{formatDateTime(entry.at)}</p>
                       {entry.note ? (
                         <p className="mt-0.5 text-xs text-muted-foreground">{entry.note}</p>
@@ -244,9 +242,12 @@ export function ShopOrderDetail({ auth }: { auth: AuthAdapter }) {
                 transitions.next.map((status) => (
                   <Button
                     key={status}
-                    className={cn('w-full', status === 'CANCELLED' && 'border-0')}
-                    variant={status === 'CANCELLED' ? 'destructive' : 'default'}
-                    style={status === 'CANCELLED' ? { background: '#fee2e2', color: '#dc2626' } : undefined}
+                    className={cn(
+                      'w-full',
+                      status === 'CANCELLED' &&
+                        'border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive',
+                    )}
+                    variant={status === 'CANCELLED' ? 'outline' : 'default'}
                     onClick={() => void transition(auth, order.id, status, queryClient)}
                   >
                     {status === 'CANCELLED' ? (
@@ -322,15 +323,6 @@ function OrderSkeleton() {
 
 // ---------------------------------------------------------------------- helpers
 
-const statusStyles: Record<string, string> = {
-  PENDING: 'bg-warning/10 text-warning',
-  ACCEPTED: 'bg-orange-50 text-orange-700',
-  PROCESSING: 'bg-sky-50 text-sky-700',
-  SHIPPED: 'bg-indigo-50 text-indigo-700',
-  DELIVERED: 'bg-success/10 text-success',
-  CANCELLED: 'bg-destructive/10 text-destructive',
-};
-
 function transitionLabel(status: string): string {
   return {
     ACCEPTED: 'Accept Order',
@@ -378,7 +370,7 @@ function parseAddress(raw?: string | null): Record<string, string> {
 }
 
 function formatPrice(minor: number): string {
-  return `NRP ${(minor / 100).toLocaleString('en-US', {
+  return `Rs. ${(minor / 100).toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;

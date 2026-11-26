@@ -14,7 +14,7 @@ import {
 import { authorizedFetch } from '@store-app/auth';
 import type { AuthAdapter } from '@store-app/auth';
 import type { Dashboard } from '@store-app/api-client';
-import { Badge, Card, CardContent, Skeleton } from '@store-app/ui';
+import { Badge, Card, CardContent, Skeleton, cn } from '@store-app/ui';
 import { AlertTriangle } from 'lucide-react';
 
 /**
@@ -218,18 +218,21 @@ function Trend({ changePct }: { changePct: number | null }) {
   if (changePct === null || changePct === undefined) {
     return <p className="mt-3 text-xs text-muted-foreground">No previous period to compare</p>;
   }
-  const up = changePct >= 0;
+  const flat = Math.abs(changePct) < 0.05;
+  const up = changePct > 0;
   return (
     <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
       <span
-        className={
-          up
-            ? 'rounded-md bg-success/10 px-2 py-1 font-medium text-success'
-            : 'rounded-md bg-destructive/10 px-2 py-1 font-medium text-destructive'
-        }
+        className={cn(
+          'rounded-md px-2 py-1 font-medium tabular-nums',
+          flat
+            ? 'bg-muted text-muted-foreground'
+            : up
+              ? 'bg-success/10 text-success'
+              : 'bg-destructive/10 text-destructive',
+        )}
       >
-        {up ? '↗' : '↘'} {up ? '+' : ''}
-        {changePct.toFixed(1)}%
+        {flat ? '→ 0%' : `${up ? '↗ +' : '↘ '}${changePct.toFixed(1)}%`}
       </span>
       from last month
     </p>

@@ -4,9 +4,10 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Heart, LogOut, MapPin, Package, Search, Store, User } from 'lucide-react';
+import { Heart, LogOut, MapPin, Package, Search, ShoppingBag, Store, User } from 'lucide-react';
 
 import { takeReturnTo } from '@store-app/auth';
+import { useCart } from '@store-app/state';
 import { Button } from '@store-app/ui';
 
 import { auth, initAuth } from '../lib/auth';
@@ -135,6 +136,14 @@ export function CustomerShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="ml-auto flex items-center gap-1.5">
+            <Link
+              href="/search"
+              aria-label="Search"
+              className="grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground md:hidden"
+            >
+              <Search className="size-4" aria-hidden />
+            </Link>
+            <CartButton pathname={pathname} />
             {ready && signedIn ? (
               <>
                 <Button asChild variant="ghost" size="sm" className="rounded-full">
@@ -308,6 +317,42 @@ function ShellLink({
       )}
     >
       {children}
+    </Link>
+  );
+}
+
+/**
+ * The basket, from anywhere.
+ *
+ * <p>There was no cart link in any header — the only way back to a basket was the "Go to cart" link
+ * on a product page, so a customer browsing a category had no way to see what they had added or
+ * get to checkout. The cart is per shop, so this links to the shop the lines belong to.
+ *
+ * <p>Rendered only after mount: the basket lives in localStorage, which the server cannot read, and
+ * rendering a count during SSR would mismatch on hydration.
+ */
+function CartButton({ pathname }: { pathname: string }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const count = useCart((s) => s.lines.reduce((sum, l) => sum + l.quantity, 0));
+  const shop = useCart((s) => s.activeShopSlug ?? s.lines[0]?.shopSlug ?? null);
+
+  if (!mounted || !shop || count === 0) return null;
+  const href = `/s/${shop}/cart`;
+  const active = pathname === href;
+  return (
+    <Link
+      href={href}
+      aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}
+      className={cn(
+        'relative grid size-9 place-items-center rounded-full transition-colors hover:bg-secondary/60',
+        active ? 'bg-secondary text-foreground' : 'text-foreground',
+      )}
+    >
+      <ShoppingBag className="size-[18px]" aria-hidden />
+      <span className="absolute -right-0.5 -top-0.5 grid min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-[18px] text-primary-foreground tabular-nums">
+        {count > 99 ? '99+' : count}
+      </span>
     </Link>
   );
 }

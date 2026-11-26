@@ -241,8 +241,6 @@ function SectionForm<T extends object>({
           <Button
             onClick={() => save.mutate()}
             disabled={!dirty || save.isPending}
-            style={{ background: '#22c55e', color: '#fff' }}
-            className="border-0"
           >
             {save.isPending ? 'Saving…' : 'Save changes'}
           </Button>
@@ -579,7 +577,7 @@ function CheckoutTab({ auth }: { auth: AuthAdapter }) {
             onCheckedChange={(v) => set({ guestCheckoutAllowed: v })}
           />
           <Field
-            label="Minimum order (NPR)"
+            label="Minimum order (Rs.)"
             htmlFor="c-min"
             hint="Leave at 0 for no minimum. A customer below it is told the amount still needed."
           >
@@ -1055,7 +1053,7 @@ function PaymentMethodCard({
 
         {method.method === 'COD' ? (
           <Field
-            label="Cash-on-delivery fee (NPR)"
+            label="Cash-on-delivery fee (Rs.)"
             htmlFor="pm-codfee"
             hint="Added to every order paid in cash. Usually covers the rider's time."
           >
@@ -1071,7 +1069,7 @@ function PaymentMethodCard({
         ) : null}
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Minimum order (NPR)" htmlFor="pm-min">
+          <Field label="Minimum order (Rs.)" htmlFor="pm-min">
             <Input
               id="pm-min"
               type="number"
@@ -1081,7 +1079,7 @@ function PaymentMethodCard({
               onChange={(e) => set({ minimumMinor: rupeesToPaisa(e.target.value) })}
             />
           </Field>
-          <Field label="Maximum order (NPR)" htmlFor="pm-max" hint="Leave blank for no limit.">
+          <Field label="Maximum order (Rs.)" htmlFor="pm-max" hint="Leave blank for no limit.">
             <Input
               id="pm-max"
               type="number"
@@ -1122,8 +1120,6 @@ function PaymentMethodCard({
           <Button
             onClick={() => save.mutate()}
             disabled={!dirty || save.isPending}
-            style={{ background: '#22c55e', color: '#fff' }}
-            className="border-0"
           >
             {save.isPending ? 'Saving…' : 'Save changes'}
           </Button>

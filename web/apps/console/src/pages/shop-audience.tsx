@@ -156,7 +156,7 @@ export function ShopAudience({ auth }: { auth: AuthAdapter }) {
       className: 'text-right',
       render: (c) => (
         <span className="text-sm text-muted-foreground">
-          {`NRP ${paisaToRupees(c.averageOrderMinor)}`}
+          {`Rs. ${paisaToRupees(c.averageOrderMinor)}`}
         </span>
       ),
     },
@@ -216,10 +216,10 @@ export function ShopAudience({ auth }: { auth: AuthAdapter }) {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Customers" value={summary.data?.customers} />
-        <Stat label="Lifetime sales" value={summary.data && `NRP ${paisaToRupees(summary.data.spentMinor)}`} />
+        <Stat label="Lifetime sales" value={summary.data && `Rs. ${paisaToRupees(summary.data.spentMinor)}`} />
         <Stat
           label="Average order"
-          value={summary.data && `NRP ${paisaToRupees(summary.data.averageOrderMinor)}`}
+          value={summary.data && `Rs. ${paisaToRupees(summary.data.averageOrderMinor)}`}
         />
         <Stat
           label="Repeat buyers"
@@ -390,8 +390,6 @@ function NoteDialog({
           <Button
             onClick={() => onSave(notes)}
             disabled={saving}
-            style={{ background: '#22c55e', color: '#fff' }}
-            className="border-0"
           >
             {saving ? 'Saving…' : 'Save note'}
           </Button>
