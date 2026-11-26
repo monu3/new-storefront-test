@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 import { getProduct } from '@/lib/storefront';
-import StorefrontLayout from '@/app/s/[shopSlug]/layout';
+import { ShopChrome } from '@/app/s/[shopSlug]/shop-chrome';
 import { ProductView } from './product-view';
 
 /**
@@ -43,20 +43,20 @@ export default async function ProductPage({
 
   if (!product) {
     return (
-      <StorefrontLayout>
+      <ShopChrome shopSlug={shopSlug}>
         <main className="mx-auto max-w-3xl px-4 py-24 text-center">
           <h1 className="text-2xl font-bold">Product not found</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             This product may have sold out or been removed by the shop.
           </p>
         </main>
-      </StorefrontLayout>
+      </ShopChrome>
     );
   }
 
   return (
-    <StorefrontLayout>
+    <ShopChrome shopSlug={shopSlug}>
       <ProductView product={product} />
-    </StorefrontLayout>
+    </ShopChrome>
   );
 }

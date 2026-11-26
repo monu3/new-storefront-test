@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -41,6 +41,7 @@ export function CustomerShell({ children }: { children: ReactNode }) {
   const [signedIn, setSignedIn] = useState(false);
   const [fullName, setFullName] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const onShop = pathname.startsWith('/s/');
 
   useEffect(() => {
     let cancelled = false;
@@ -86,7 +87,12 @@ export function CustomerShell({ children }: { children: ReactNode }) {
   }, [pathname, router]);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div
+      className="flex min-h-dvh flex-col bg-background"
+      // How far a shop's sticky header sits from the top: just below the platform bar, which is a
+      // slim strip on a storefront and a floating pill everywhere else.
+      style={{ '--shop-header-offset': onShop ? '2.75rem' : '4.5rem' } as CSSProperties}
+    >
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-card focus:px-4 focus:py-2 focus:ring-2 focus:ring-ring"
@@ -95,18 +101,51 @@ export function CustomerShell({ children }: { children: ReactNode }) {
       </a>
 
       {/* ------------------------------------------------------------- top bar */}
-      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5 sm:pt-4">
-        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 rounded-full border border-border/80 bg-card/85 px-2 shadow-sm backdrop-blur-xl sm:gap-3 sm:px-3">
+      {/*
+        On a storefront the platform recedes to a slim utility strip. Two floating pills stacked on
+        top of each other — the marketplace's and the shop's — competed for the same job, and the
+        shop's own header lost. Here the shop header is the masthead; this strip only carries what
+        is the platform's: the way back to the marketplace, the basket and the account.
+      */}
+      <header
+        className={cn(
+          'sticky top-0 z-40',
+          onShop
+            ? 'border-b border-border/70 bg-background/90 backdrop-blur-xl'
+            : 'px-3 pt-3 sm:px-5 sm:pt-4',
+        )}
+      >
+        <div
+          className={cn(
+            'mx-auto flex max-w-7xl items-center gap-2 sm:gap-3',
+            onShop
+              ? 'h-11 px-3 sm:px-5'
+              : 'h-14 rounded-full border border-border/80 bg-card/85 px-2 shadow-sm backdrop-blur-xl sm:px-3',
+          )}
+        >
           <Link
             href="/"
             className="flex shrink-0 items-center gap-2 rounded-full py-1 pl-2 pr-3 transition-colors hover:bg-secondary/60"
+            title={onShop ? 'Back to store.app' : undefined}
           >
             {/* The mark is the accent rather than another icon in the text colour: with one warm
                 accent in the palette, this is the single place the brand is allowed to appear. */}
-            <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
-              <Store className="size-4" aria-hidden />
+            <span
+              className={cn(
+                'grid place-items-center rounded-full bg-primary text-primary-foreground',
+                onShop ? 'size-6' : 'size-8',
+              )}
+            >
+              <Store className={onShop ? 'size-3' : 'size-4'} aria-hidden />
             </span>
-            <span className="text-[15px] font-semibold tracking-tight">store.app</span>
+            <span
+              className={cn(
+                'font-semibold tracking-tight',
+                onShop ? 'text-[13px] text-muted-foreground' : 'text-[15px]',
+              )}
+            >
+              store.app
+            </span>
           </Link>
 
           <nav className="hidden items-center gap-0.5 md:flex" aria-label="Main">
@@ -175,7 +214,12 @@ export function CustomerShell({ children }: { children: ReactNode }) {
                 later, which is a smaller lie than an empty button. Both states are the same height,
                 so the bar does not reflow either way.
               */
-              <Button asChild size="sm" className="rounded-full px-4">
+              <Button
+                asChild
+                size="sm"
+                variant={onShop ? 'ghost' : 'default'}
+                className={cn('rounded-full px-4', onShop && 'h-8 text-muted-foreground hover:text-foreground')}
+              >
                 <Link href="/login">Sign in</Link>
               </Button>
             )}

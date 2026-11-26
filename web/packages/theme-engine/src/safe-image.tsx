@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 
 /**
  * An image that degrades to a placeholder instead of a broken-image icon.
@@ -34,6 +35,7 @@ export function SafeImage({
   fallbackClassName = 'flex h-full w-full items-center justify-center bg-muted text-xs text-muted-foreground',
   fallbackLabel = 'No image',
   loading = 'lazy',
+  fallback,
 }: {
   src?: string | null;
   alt?: string;
@@ -41,6 +43,8 @@ export function SafeImage({
   fallbackClassName?: string;
   fallbackLabel?: string;
   loading?: 'lazy' | 'eager';
+  /** A richer placeholder than the label, e.g. a product's monogram. */
+  fallback?: ReactNode;
 }) {
   const [failed, setFailed] = useState(false);
   const ref = useRef<HTMLImageElement | null>(null);
@@ -58,6 +62,7 @@ export function SafeImage({
   }, [src]);
 
   if (!src || failed) {
+    if (fallback) return <>{fallback}</>;
     return (
       <div className={fallbackClassName} role="img" aria-label={alt || fallbackLabel}>
         {/* The label is inside a role="img" wrapper so a screen reader announces something
@@ -77,5 +82,62 @@ export function SafeImage({
       className={className}
       onError={() => setFailed(true)}
     />
+  );
+}
+
+
+/** Up to two initials from a name, skipping numbers and punctuation: "Himalayan Masala #499" → "HM". */
+function initials(name: string): string {
+  const words = name.split(/\s+/).filter((w) => /^[\p{L}]/u.test(w));
+  return (words.slice(0, 2).map((w) => w[0]).join('') || name.slice(0, 1)).toUpperCase();
+}
+
+/**
+ * What a product looks like before it has a photograph.
+ *
+ * <p>Most new shops list products before they photograph them, so this is the storefront's most
+ * common image. A flat grey box with "No image" in it read as broken; this is tinted from the
+ * shop's own palette and carries the product's initials, so a grid of unphotographed products
+ * still looks like a deliberate catalogue.
+ */
+export function ProductPlaceholder({
+  name,
+  label,
+  size = 'md',
+}: {
+  name: string;
+  label?: string | null;
+  size?: 'sm' | 'md' | 'lg';
+}) {
+  const text = size === 'lg' ? 'text-6xl' : size === 'sm' ? 'text-sm' : 'text-3xl';
+  return (
+    <div
+      role="img"
+      aria-label={`${name} — no photo yet`}
+      className="relative flex h-full w-full flex-col items-center justify-center gap-2 overflow-hidden bg-gradient-to-br from-primary/10 via-muted to-secondary"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden
+        className="absolute right-3 top-3 size-4 text-primary/30"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.75}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+        <path d="M3 6h18" />
+        <path d="M16 10a4 4 0 0 1-8 0" />
+      </svg>
+      <span aria-hidden className={`${text} font-semibold tracking-tight text-primary/40`}>
+        {initials(name)}
+      </span>
+      {label && size !== 'sm' ? (
+        <span aria-hidden className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+          {label}
+        </span>
+      ) : null}
+    </div>
   );
 }

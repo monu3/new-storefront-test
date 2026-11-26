@@ -115,6 +115,58 @@ export function ThemeRenderer({
   );
 }
 
+/** Sections that are the shop's chrome rather than page content. */
+const FRAME_TOP = new Set(['announcement-bar', 'site-header']);
+const FRAME_BOTTOM = new Set(['site-footer']);
+
+export interface ShopFrameProps {
+  config: string | ThemeConfig | unknown;
+  data: StorefrontData;
+  children: ReactNode;
+}
+
+/**
+ * A shop's chrome around a page the theme does not lay out — product, category, cart, checkout.
+ *
+ * <p>Only the home page used to render the theme, so a customer who clicked a product left the
+ * shop: no shop header, no menu, no footer, and the platform's palette in place of the shop's. A
+ * green grocery became a brown page with a breadcrumb. This applies the same tokens and renders
+ * the theme's own announcement bar, header and footer — the same section components as the home
+ * page, so the chrome cannot drift between the two.
+ *
+ * <p>The page content sits outside the theme column: inner pages set their own width, and nesting
+ * them inside the column doubled the gutters.
+ */
+export function ShopFrame({ config, data, children }: ShopFrameProps) {
+  const { theme } = parseTheme(config);
+  const resolved = resolveSections(theme.sections, data, theme.layout);
+  const top = resolved.filter((r) => FRAME_TOP.has(r.section.type));
+  const bottom = resolved.filter((r) => FRAME_BOTTOM.has(r.section.type));
+
+  return (
+    <div
+      className="min-h-dvh bg-background pb-16 text-foreground"
+      style={themeScopeStyle(theme.tokens) as CSSProperties}
+    >
+      {top.length > 0 ? (
+        <div className={PAGE_WIDTH[theme.layout.width]}>
+          {top.map((section) => (
+            <Section key={section.section.id} resolved={section} />
+          ))}
+        </div>
+      ) : null}
+      {children}
+      {bottom.length > 0 ? (
+        <div className={PAGE_WIDTH[theme.layout.width]}>
+          {bottom.map((section) => (
+            <Section key={section.section.id} resolved={section} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Reports a theme that failed validation.
  *

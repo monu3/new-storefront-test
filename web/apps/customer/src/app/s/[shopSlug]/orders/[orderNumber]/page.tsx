@@ -1,3 +1,4 @@
+import { ShopChrome } from '@/app/s/[shopSlug]/shop-chrome';
 import { OrderConfirmation } from './confirmation';
 
 /**
@@ -14,5 +15,9 @@ export default async function OrderPage({
   params: Promise<{ shopSlug: string; orderNumber: string }>;
 }) {
   const { shopSlug, orderNumber } = await params;
-  return <OrderConfirmation shopSlug={shopSlug} orderNumber={orderNumber} />;
+  return (
+    <ShopChrome shopSlug={shopSlug}>
+      <OrderConfirmation shopSlug={shopSlug} orderNumber={orderNumber} />
+    </ShopChrome>
+  );
 }

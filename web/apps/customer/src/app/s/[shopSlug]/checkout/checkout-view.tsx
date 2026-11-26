@@ -218,13 +218,19 @@ export function CheckoutView({ shopSlug }: { shopSlug: string }) {
             <legend className="px-1 text-sm font-medium">How will you pay?</legend>
             <div className="space-y-2">
               {methods.map((m) => (
-                <label key={m.code} className="flex cursor-pointer items-start gap-3 rounded-md border p-3">
+                <label
+                  key={m.code}
+                  className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+                    method === m.code ? 'border-primary bg-primary/5' : 'hover:bg-muted/50'
+                  }`}
+                >
                   <input
                     type="radio"
                     name="payment"
                     value={m.code}
                     checked={method === m.code}
                     onChange={() => setMethod(m.code)}
+                    style={{ accentColor: 'hsl(var(--primary))' }}
                     className="mt-1"
                   />
                   <span>

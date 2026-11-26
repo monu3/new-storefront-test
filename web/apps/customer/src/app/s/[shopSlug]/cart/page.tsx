@@ -1,4 +1,4 @@
-import StorefrontLayout from '@/app/s/[shopSlug]/layout';
+import { ShopChrome } from '@/app/s/[shopSlug]/shop-chrome';
 import { CartView } from './cart-view';
 
 /** The cart page. A client island inside the storefront shell, because the cart is browser state. */
@@ -9,8 +9,8 @@ export default async function CartPage({
 }) {
   const { shopSlug } = await params;
   return (
-    <StorefrontLayout>
+    <ShopChrome shopSlug={shopSlug}>
       <CartView shopSlug={shopSlug} />
-    </StorefrontLayout>
+    </ShopChrome>
   );
 }

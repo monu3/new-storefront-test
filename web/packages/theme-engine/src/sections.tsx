@@ -14,7 +14,7 @@
 import type { ReactNode } from 'react';
 
 import { formatPrice, sectionImageUrl } from './resolve';
-import { SafeImage } from './safe-image';
+import { ProductPlaceholder, SafeImage } from './safe-image';
 import type { ProductSummary, ResolvedSection } from './resolve';
 import type { SectionType } from './schema';
 
@@ -138,6 +138,7 @@ function ProductCard({
             alt={product.name}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+            fallback={<ProductPlaceholder name={product.name} />}
           />
         </div>
         <div
@@ -183,6 +184,7 @@ function ProductCard({
           alt={product.name}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          fallback={<ProductPlaceholder name={product.name} />}
         />
       </div>
       <div className="flex flex-1 flex-col gap-1 p-4">
@@ -983,7 +985,7 @@ function SiteHeader({ resolved }: SectionProps) {
     return (
       <header
         className={`${
-          sticky ? 'sticky top-[4.5rem] z-30' : ''
+          sticky ? 'sticky top-[var(--shop-header-offset,0px)] z-30' : ''
         } -mx-4 border-b border-border bg-background/95 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6`}
         data-section="site-header"
       >
@@ -1003,7 +1005,7 @@ function SiteHeader({ resolved }: SectionProps) {
     return (
       <header
         className={`${
-          sticky ? 'sticky top-[4.5rem] z-30' : ''
+          sticky ? 'sticky top-[var(--shop-header-offset,0px)] z-30' : ''
         } -mx-4 border-b border-border bg-background/95 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6`}
         data-section="site-header"
       >
@@ -1031,7 +1033,7 @@ function SiteHeader({ resolved }: SectionProps) {
     return (
       <header
         className={`${
-          sticky ? 'sticky top-[4.5rem] z-30' : ''
+          sticky ? 'sticky top-[var(--shop-header-offset,0px)] z-30' : ''
         } -mx-4 bg-background/90 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6`}
         data-section="site-header"
       >
@@ -1055,7 +1057,7 @@ function SiteHeader({ resolved }: SectionProps) {
 
   return (
     <header
-      className={`${sticky ? 'sticky top-[4.5rem] z-30' : ''} -mx-4 px-4 pb-3 pt-4 sm:-mx-6 sm:px-6`}
+      className={`${sticky ? 'sticky top-[var(--shop-header-offset,0px)] z-30' : ''} -mx-4 px-4 pb-3 pt-4 sm:-mx-6 sm:px-6`}
       data-section="site-header"
     >
       <div className="flex flex-wrap items-center gap-2 rounded-full border border-border/80 bg-card/90 px-2 py-2 shadow-sm backdrop-blur-xl sm:flex-nowrap">

@@ -1,55 +1,17 @@
 import type { Metadata } from 'next';
 
-import { API_URL } from '@store-app/api-client';
 import { ThemeRenderer } from '@store-app/theme-engine';
-import type { StorefrontData } from '@store-app/theme-engine';
 
+import { getStorefront, toStorefrontData } from '@/lib/storefront';
 import StorefrontLayout from './layout';
-
-interface StorefrontResponse {
-  shopSlug: string;
-  shopName: string;
-  description?: string | null;
-  logoUrl?: string | null;
-  coverImageUrl?: string | null;
-  followerCount?: number;
-  shopType?: string;
-  themeConfig?: string;
-  sectionCount?: number;
-  fromPublishedTheme?: boolean;
-  categories?: StorefrontData['categories'];
-  featuredProducts?: StorefrontData['featuredProducts'];
-  latestProducts?: StorefrontData['latestProducts'];
-  assets?: StorefrontData['assets'];
-}
 
 /**
  * Storefront home, rendered on the server (D1, D8).
  *
  * <p>One fetch for everything the page needs: the shop, its published theme, and the data the
- * commerce sections render from. The alternative is a storefront issuing six calls before the
- * first product appears, and a page whose content depends on how many of them were fast.
- *
- * <p>The theme document is rendered by `ThemeRenderer` — the same function the console's editor
- * preview calls. That is what "the preview matches the storefront" means concretely: there is
- * only one implementation, so the two cannot drift.
+ * commerce sections render from. The theme document is rendered by `ThemeRenderer` — the same
+ * function the console's editor preview calls, so the preview and the storefront cannot drift.
  */
-async function getStorefront(shopSlug: string): Promise<StorefrontResponse | null> {
-  try {
-    const res = await fetch(`${API_URL}/api/v1/p/shops/${shopSlug}/storefront`, {
-      headers: { Accept: 'application/json' },
-      // A published theme should appear quickly, without hammering the API on every request.
-      next: { revalidate: 60, tags: [`storefront:${shopSlug}`, `theme:${shopSlug}`] },
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as StorefrontResponse;
-  } catch {
-    // A storefront must not 500 because the API is briefly down; a 404 is more useful than a
-    // stack trace a customer would never read.
-    return null;
-  }
-}
-
 export async function generateMetadata({
   params,
 }: {
@@ -104,19 +66,7 @@ export default async function ShopHome({
       <div>
         <ThemeRenderer
           config={data.themeConfig ?? {}}
-          data={{
-            shopSlug: data.shopSlug,
-            shopName: data.shopName,
-            description: data.description ?? null,
-            logoUrl: data.logoUrl ?? null,
-            coverImageUrl: data.coverImageUrl ?? null,
-            followerCount: data.followerCount,
-            shopType: data.shopType,
-            categories: data.categories ?? [],
-            featuredProducts: data.featuredProducts ?? [],
-            latestProducts: data.latestProducts ?? [],
-            assets: data.assets ?? [],
-          }}
+          data={toStorefrontData(data)}
         />
       </div>
     </StorefrontLayout>

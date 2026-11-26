@@ -1,3 +1,5 @@
+import type { StorefrontData } from '@store-app/theme-engine';
+
 /**
  * Public storefront types, mirroring the API's DTOs.
  *
@@ -172,4 +174,52 @@ export async function getShopSummary(shopSlug: string): Promise<{ shopName: stri
     300,
     [`shop:${shopSlug}`],
   );
+}
+/**
+ * The storefront payload: shop identity, published theme and the data its sections render.
+ *
+ * <p>Shared by the home page and by the chrome around every inner page. Next de-duplicates the
+ * fetch within a request and caches it for a minute, so the product page paying for the shop's
+ * header costs one cached read, not a second round trip.
+ */
+export interface StorefrontResponse {
+  shopSlug: string;
+  shopName: string;
+  description?: string | null;
+  logoUrl?: string | null;
+  coverImageUrl?: string | null;
+  followerCount?: number;
+  shopType?: string;
+  themeConfig?: string;
+  sectionCount?: number;
+  fromPublishedTheme?: boolean;
+  categories?: StorefrontData['categories'];
+  featuredProducts?: StorefrontData['featuredProducts'];
+  latestProducts?: StorefrontData['latestProducts'];
+  assets?: StorefrontData['assets'];
+}
+
+export async function getStorefront(shopSlug: string): Promise<StorefrontResponse | null> {
+  return serverGet<StorefrontResponse>(
+    `/api/v1/p/shops/${encodeURIComponent(shopSlug)}/storefront`,
+    60,
+    [`storefront:${shopSlug}`, `theme:${shopSlug}`],
+  );
+}
+
+/** The renderer's input, from the storefront payload. */
+export function toStorefrontData(data: StorefrontResponse): StorefrontData {
+  return {
+    shopSlug: data.shopSlug,
+    shopName: data.shopName,
+    description: data.description ?? null,
+    logoUrl: data.logoUrl ?? null,
+    coverImageUrl: data.coverImageUrl ?? null,
+    followerCount: data.followerCount,
+    shopType: data.shopType,
+    categories: data.categories ?? [],
+    featuredProducts: data.featuredProducts ?? [],
+    latestProducts: data.latestProducts ?? [],
+    assets: data.assets ?? [],
+  };
 }
