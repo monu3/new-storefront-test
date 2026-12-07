@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/page-header';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Percent, Plus, Tag, Truck, Wallet } from 'lucide-react';
@@ -241,21 +242,17 @@ export function ShopDiscounts({ auth }: { auth: AuthAdapter }) {
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">Discounts</h2>
-          <p className="text-sm text-muted-foreground">
-            Codes customers type at checkout, and automatic discounts that apply on their own.
-          </p>
-        </div>
-        <Button
-          onClick={() => setEditing('new')}
-        >
-          <Plus className="mr-1.5 size-4" aria-hidden />
-          New discount
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Discounts"
+        description="Codes customers type at checkout, and automatic discounts that apply on their own."
+        actions={
+          <Button onClick={() => setEditing('new')}>
+            <Plus className="size-4" aria-hidden />
+            New discount
+          </Button>
+        }
+      />
 
       <DataTable
         columns={columns}
@@ -388,8 +385,8 @@ function DiscountDialog({
                     className={cn(
                       'flex flex-col items-start gap-1 rounded-lg border p-3 text-left text-xs transition-colors',
                       active
-                        ? 'border-emerald-600 bg-success/10 text-emerald-900'
-                        : 'hover:bg-muted',
+                        ? 'border-primary/60 bg-primary/10 text-foreground'
+                        : 'border-white/[0.09] hover:bg-white/[0.04]',
                     )}
                   >
                     <Icon className="size-4" aria-hidden />

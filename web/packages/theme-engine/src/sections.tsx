@@ -39,7 +39,7 @@ function num(props: Record<string, unknown>, key: string, fallback: number): num
  * rice section" — but the storefront is mounted at `/s/<slug>`, so the raw path landed on the
  * platform's 404. A path that starts with one of these is resolved against the shop.
  */
-const SHOP_PATHS = /^\/(c|p|cart|checkout|orders)(\/|$|\?|#)/;
+const SHOP_PATHS = /^\/(c|p|pages|cart|checkout|orders)(\/|$|\?|#)/;
 
 function shopHref(href: string, shopSlug?: string): string {
   if (!shopSlug || !SHOP_PATHS.test(href)) return href;

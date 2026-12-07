@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/page-header';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Image as ImageIcon, Star, Trash2, Upload } from 'lucide-react';
@@ -195,49 +196,44 @@ export function ShopMediaLibrary({ auth }: { auth: AuthAdapter }) {
   }, [data]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">Media Library</h2>
-          <p className="text-sm text-muted-foreground">
-            Every image uploaded for this shop, grouped by what it is used for.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger className="w-40" aria-label="Filter images by use">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {USAGE_FILTERS.map((f) => (
-                <SelectItem key={f.value} value={f.value}>
-                  {f.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            onClick={() => fileInput.current?.click()}
-            disabled={uploading}
-          >
-            <Upload className="mr-1.5 size-4" aria-hidden />
-            {uploading ? 'Uploading…' : 'Upload images'}
-          </Button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/*"
-            multiple
-            className="sr-only"
-            aria-label="Choose images to upload"
-            onChange={(e) => {
-              void upload(e.target.files);
-              // Cleared so re-picking the same file fires change again.
-              e.target.value = '';
-            }}
-          />
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Media library"
+        description="Every image uploaded for this shop, grouped by what it is used for."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={filter} onValueChange={setFilter}>
+              <SelectTrigger className="w-40" aria-label="Filter images by use">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {USAGE_FILTERS.map((f) => (
+                  <SelectItem key={f.value} value={f.value}>
+                    {f.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button onClick={() => fileInput.current?.click()} disabled={uploading}>
+              <Upload className="size-4" aria-hidden />
+              {uploading ? 'Uploading…' : 'Upload images'}
+            </Button>
+          </div>
+        }
+      />
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/*"
+        multiple
+        className="sr-only"
+        aria-label="Choose images to upload"
+        onChange={(e) => {
+          void upload(e.target.files);
+          // Cleared so re-picking the same file fires change again.
+          e.target.value = '';
+        }}
+      />
 
       {uploadError ? (
         <div

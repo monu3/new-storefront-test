@@ -11,11 +11,13 @@ import {
   YAxis,
 } from 'recharts';
 
-import { authorizedFetch } from '@store-app/auth';
+import { authorizedFetch, readEnv, resolveConsoleUser } from '@store-app/auth';
 import type { AuthAdapter } from '@store-app/auth';
 import type { Dashboard } from '@store-app/api-client';
-import { Badge, Card, CardContent, Skeleton, cn } from '@store-app/ui';
-import { AlertTriangle } from 'lucide-react';
+import { Badge, Button, Card, CardContent, Skeleton, cn } from '@store-app/ui';
+import { AlertTriangle, ArrowUpRight, Check } from 'lucide-react';
+
+import { PageHeader } from '../components/page-header';
 
 /**
  * The shop dashboard (Phase 4).
@@ -33,7 +35,19 @@ import { AlertTriangle } from 'lucide-react';
  * teal. Those two read as a different product sitting inside this one: the bar was the loudest
  * thing on the dashboard and it was the only element not drawn from the coffee family.
  */
-const SERIES = ['#7A5240', '#4E7C59'];
+const SERIES = ['hsl(var(--primary))', 'hsl(var(--success))'];
+
+/** Recharts needs concrete values for the tooltip; these mirror the console tokens. */
+const TOOLTIP_STYLE = {
+  background: 'hsl(var(--popover))',
+  border: '1px solid hsl(var(--border))',
+  borderRadius: 12,
+  boxShadow: '0 24px 60px -24px rgba(0,0,0,.9)',
+  color: 'hsl(var(--foreground))',
+  fontSize: 12,
+  padding: '8px 10px',
+};
+const AXIS_TICK = { fill: 'hsl(var(--muted-foreground))', fontSize: 11 };
 
 export function ShopDashboard({ auth }: { auth: AuthAdapter }) {
   const { data, isLoading, error } = useQuery({
@@ -60,8 +74,143 @@ export function ShopDashboard({ auth }: { auth: AuthAdapter }) {
   }
   if (!data) return null;
 
+  const firstName = (resolveConsoleUser(auth.getSession()).session.fullName ?? '')
+    .trim()
+    .split(/\s+/)[0];
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const name = firstName ? firstName.charAt(0).toUpperCase() + firstName.slice(1) : 'there';
+  const today = new Date().toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+  const storefrontUrl = `${readEnv('VITE_STOREFRONT_URL') ?? 'http://localhost:3000'}/s/${data.shopSlug}`;
+
+  const setupSteps = [
+    {
+      title: 'Create your shop',
+      description: 'Your workspace, name and slug are ready.',
+      done: true,
+      href: '/shop/settings',
+    },
+    {
+      title: 'Add your first product',
+      description: 'A title, a price and at least one image.',
+      done: data.products > 0,
+      href: '/shop/products/new',
+    },
+    {
+      title: 'Publish something',
+      description: 'Draft products are invisible to customers.',
+      done: data.publishedProducts > 0,
+      href: '/shop/products?status=ACTIVE',
+    },
+    {
+      title: 'Take your first order',
+      description: 'Share the store link and watch it arrive.',
+      done: data.sales > 0,
+      href: '/shop/orders',
+    },
+  ];
+  const setupDone = setupSteps.filter((step) => step.done).length;
+  const setupComplete = setupDone === setupSteps.length;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
+      <PageHeader
+        eyebrow={today}
+        title={`${greeting}, ${name}.`}
+        description="Here is what is happening with your shop today — orders, revenue and the things waiting on you."
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <a href={storefrontUrl} target="_blank" rel="noreferrer">
+                Visit store
+              </a>
+            </Button>
+            <Button asChild>
+              <a href="/shop/products/new">Add product</a>
+            </Button>
+          </>
+        }
+      />
+
+      {!setupComplete ? (
+        <Card className="overflow-hidden">
+          <CardContent className="p-0">
+            <div className="flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2.5">
+                  <Badge className="console-accent-text bg-primary/15 ring-1 ring-inset ring-primary/25">
+                    Get started
+                  </Badge>
+                  <span className="text-[11px] text-muted-foreground">
+                    {setupDone} of {setupSteps.length} done
+                  </span>
+                </div>
+                <h2 className="mt-3 font-heading text-[20px] font-medium tracking-[-0.02em]">
+                  Let&apos;s get {data.shopName} selling
+                </h2>
+                <p className="mt-1 text-[12.5px] text-muted-foreground">
+                  Four small steps between this dashboard and a real order.
+                </p>
+                <div className="mt-4 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-white/[0.06]">
+                  <div
+                    className="h-full rounded-full bg-primary transition-[width] duration-500"
+                    style={{ width: `${Math.round((setupDone / setupSteps.length) * 100)}%` }}
+                  />
+                </div>
+              </div>
+              <div className="hidden size-16 shrink-0 place-items-center rounded-2xl border border-primary/20 bg-primary/[0.08] text-primary sm:grid">
+                <ArrowUpRight className="size-6" aria-hidden />
+              </div>
+            </div>
+            <ul className="grid border-t border-white/[0.06] sm:grid-cols-2">
+              {setupSteps.map((step, index) => (
+                <li
+                  key={step.title}
+                  className="border-b border-white/[0.06] last:border-b-0 sm:odd:border-r sm:[&:nth-last-child(-n+2)]:border-b-0"
+                >
+                  <a
+                    href={step.href}
+                    className="group flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-white/[0.025]"
+                  >
+                    <span
+                      className={cn(
+                        'grid size-6 shrink-0 place-items-center rounded-full border text-[10px] font-medium',
+                        step.done
+                          ? 'border-success/30 bg-success/15 text-success'
+                          : 'border-white/10 text-muted-foreground',
+                      )}
+                    >
+                      {step.done ? <Check className="size-3" aria-hidden /> : index + 1}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={cn(
+                          'block truncate text-[13px] font-medium',
+                          step.done ? 'text-muted-foreground line-through decoration-white/20' : 'text-foreground',
+                        )}
+                      >
+                        {step.title}
+                      </span>
+                      <span className="block truncate text-[11.5px] text-muted-foreground">
+                        {step.description}
+                      </span>
+                    </span>
+                    <ArrowUpRight
+                      className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+                      aria-hidden
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
+
       {/* ------------------------------------------------------------ KPI row */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatCard
@@ -97,58 +246,69 @@ export function ShopDashboard({ auth }: { auth: AuthAdapter }) {
       {/* ------------------------------------------------------------ charts */}
       <div className="grid gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
-          <CardContent className="p-6">
-            <h2 className="text-base font-semibold">Revenue Overview</h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Revenue for the last 6 months
-            </p>
-            <div className="mt-6 h-[320px]">
+          <CardContent className="p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-[15px] font-medium tracking-[-0.01em]">Revenue overview</h2>
+                <p className="mt-1 text-[12.5px] text-muted-foreground">Revenue for the last 6 months</p>
+              </div>
+              <span className="rounded-full border border-white/[0.08] bg-white/[0.025] px-2.5 py-1 text-[10.5px] text-muted-foreground">
+                6 months
+              </span>
+            </div>
+            <div className="mt-5 h-[320px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.revenueByMonth} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="4 4" stroke="#E7DCCF" vertical={false} />
-                  <XAxis dataKey="month" stroke="#9ca3af" fontSize={13} tickLine={false} axisLine={false} />
+                  <CartesianGrid strokeDasharray="3 6" stroke="hsl(0 0% 100% / .06)" vertical={false} />
+                  <XAxis dataKey="month" tick={AXIS_TICK} tickLine={false} axisLine={false} />
                   <YAxis
-                    stroke="#9ca3af"
-                    fontSize={13}
+                    tick={AXIS_TICK}
                     tickLine={false}
                     axisLine={false}
-                    width={48}
+                    width={52}
                     // Minor units are rupees-times-100, which would label the axis in paisa.
                     tickFormatter={(v: number) => (v / 100).toLocaleString('en-US')}
                   />
                   <Tooltip
-                    cursor={{ fill: 'rgba(0,0,0,0.04)' }}
+                    contentStyle={TOOLTIP_STYLE}
+                    cursor={{ fill: 'hsl(0 0% 100% / .04)' }}
                     formatter={(v: number) => [`Rs. ${(v / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })}`, 'Revenue']}
                   />
-                  <Bar dataKey="amountMinor" name="Revenue" fill={SERIES[0]} radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="amountMinor" name="Revenue" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={38} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </CardContent>
         </Card>
 
-        <TrafficSourcesCard />
         <LowStockCard auth={auth} />
       </div>
 
       {/* ------------------------------------------------------------ sales trend */}
       <Card>
-        <CardContent className="p-6">
-          <h2 className="text-base font-semibold">Sales Trend</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">Monthly sales performance</p>
-          <div className="mt-6 h-[300px]">
+        <CardContent className="p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-[15px] font-medium tracking-[-0.01em]">Sales trend</h2>
+              <p className="mt-1 text-[12.5px] text-muted-foreground">Monthly sales performance</p>
+            </div>
+            <span className="rounded-full border border-white/[0.08] bg-white/[0.025] px-2.5 py-1 text-[10.5px] text-muted-foreground">
+              Last 6 months
+            </span>
+          </div>
+          <div className="mt-5 h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data.salesByMonth} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={SERIES[0]} stopOpacity={0.35} />
-                    <stop offset="100%" stopColor={SERIES[0]} stopOpacity={0.02} />
+                    <stop offset="0%" stopColor={SERIES[0]} stopOpacity={0.38} />
+                    <stop offset="100%" stopColor={SERIES[0]} stopOpacity={0.01} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="4 4" stroke="#E7DCCF" vertical={false} />
-                <XAxis dataKey="month" stroke="#9ca3af" fontSize={13} tickLine={false} axisLine={false} />
-                <YAxis stroke="#9ca3af" fontSize={13} tickLine={false} axisLine={false} width={40} />
-                <Tooltip formatter={(v: number) => [`${v} orders`, 'Sales']} />
+                <CartesianGrid strokeDasharray="3 6" stroke="hsl(0 0% 100% / .06)" vertical={false} />
+                <XAxis dataKey="month" tick={AXIS_TICK} tickLine={false} axisLine={false} />
+                <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} width={40} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number) => [`${v} orders`, 'Sales']} />
                 <Area
                   type="monotone"
                   dataKey="orders"
@@ -156,13 +316,16 @@ export function ShopDashboard({ auth }: { auth: AuthAdapter }) {
                   stroke={SERIES[0]}
                   strokeWidth={2}
                   fill="url(#salesFill)"
-                  dot={{ r: 4, fill: SERIES[0] }}
+                  dot={{ r: 3, fill: SERIES[0], strokeWidth: 0 }}
+                  activeDot={{ r: 5, fill: SERIES[0] }}
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </CardContent>
       </Card>
+
+      <TrafficSourcesCard />
 
       {/* ------------------------------------------------------------ action list */}
       <div className="grid gap-4 md:grid-cols-3">
@@ -196,12 +359,16 @@ function StatCard({
 }) {
   return (
     <Card data-testid={testId}>
-      <CardContent className="p-6">
-        <div className="flex items-start justify-between">
-          <p className="text-sm text-muted-foreground">{label}</p>
-          <span className="text-muted-foreground">{icon}</span>
+      <CardContent className="p-5">
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+            {label}
+          </p>
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+            {icon}
+          </span>
         </div>
-        <p className="mt-3 text-3xl font-semibold tracking-tight">{value}</p>
+        <p className="console-numeric mt-4 text-[26px] font-medium leading-none">{value}</p>
         {changePct !== undefined ? <Trend changePct={changePct} /> : null}
       </CardContent>
     </Card>
@@ -221,12 +388,12 @@ function Trend({ changePct }: { changePct: number | null }) {
   const flat = Math.abs(changePct) < 0.05;
   const up = changePct > 0;
   return (
-    <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+    <p className="mt-3.5 flex items-center gap-2 text-[11px] text-muted-foreground">
       <span
         className={cn(
-          'rounded-md px-2 py-1 font-medium tabular-nums',
+          'rounded-full px-2 py-0.5 font-medium tabular-nums',
           flat
-            ? 'bg-muted text-muted-foreground'
+            ? 'bg-white/[0.06] text-muted-foreground'
             : up
               ? 'bg-success/10 text-success'
               : 'bg-destructive/10 text-destructive',
@@ -250,10 +417,10 @@ function Trend({ changePct }: { changePct: number | null }) {
 function TrafficSourcesCard() {
   return (
     <Card>
-      <CardContent className="p-6">
-        <h2 className="text-base font-semibold">Traffic Sources</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">Visitor distribution by source</p>
-        <div className="mt-6 flex h-[260px] flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center">
+      <CardContent className="p-5 sm:p-6">
+        <h2 className="text-[15px] font-medium tracking-[-0.01em]">Traffic sources</h2>
+        <p className="mt-1 text-[12.5px] text-muted-foreground">Visitor distribution by source</p>
+        <div className="mt-5 flex min-h-[140px] flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.09] p-6 text-center">
           <p className="text-sm font-medium">Not tracked yet</p>
           <p className="mt-1 max-w-xs text-xs text-muted-foreground">
             This platform does not record where a visitor came from. Rather than show invented
@@ -304,13 +471,20 @@ interface LowStockRow {
  * intend to restock at all.
  */
 function LowStockCard({ auth }: { auth: AuthAdapter }) {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['low-stock'],
     queryFn: async () => {
       const response = await authorizedFetch(auth, '/api/v1/shop/stock/low');
-      if (!response.ok) return [];
+      // A failed check must not read as "everything is fine". The endpoint returns the whole
+      // warning list in one response, and an error used to be swallowed into an empty array — the
+      // one outcome that looks exactly like a healthy shop.
+      if (!response.ok) throw new Error(`Stock request failed: ${response.status}`);
       return (await response.json()) as LowStockRow[];
     },
+    // The list changes when stock does, not when the owner switches tabs. Re-fetching 1,000 rows
+    // on every visit is what made this card sit in its loading state each time.
+    staleTime: 5 * 60_000,
+    retry: 1,
   });
 
   // Ordered worst-first so an out-of-stock line is the first thing read.
@@ -319,16 +493,18 @@ function LowStockCard({ auth }: { auth: AuthAdapter }) {
 
   return (
     <Card>
-      <CardContent className="p-6">
+      <CardContent className="p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold">Low Stock</h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            <h2 className="text-[15px] font-medium tracking-[-0.01em]">Low stock</h2>
+            <p className="mt-1 text-[12.5px] text-muted-foreground">
               {isLoading
-                ? 'Checking…'
-                : (data ?? []).length === 0
-                  ? 'Everything is above its warning level.'
-                  : `${(data ?? []).length} item${(data ?? []).length === 1 ? '' : 's'} at or below its threshold${outOfStock ? `, ${outOfStock} out of stock` : ''}.`}
+                ? 'Checking stock levels…'
+                : isError
+                  ? 'Stock levels are temporarily unavailable.'
+                  : (data ?? []).length === 0
+                    ? 'Everything is above its warning level.'
+                    : `${(data ?? []).length} item${(data ?? []).length === 1 ? '' : 's'} at or below its threshold${outOfStock ? `, ${outOfStock} out of stock` : ''}.`}
             </p>
           </div>
           {(data ?? []).length > 0 ? (
@@ -342,9 +518,20 @@ function LowStockCard({ auth }: { auth: AuthAdapter }) {
         </div>
 
         {isLoading ? (
-          <Skeleton className="mt-5 h-32 rounded-lg" />
+          <div className="mt-5 space-y-3" aria-label="Loading stock levels">
+            {[0, 1, 2].map((row) => (
+              <div key={row} className="flex items-center gap-3">
+                <Skeleton className="h-4 w-36" />
+                <Skeleton className="ml-auto h-4 w-20" />
+              </div>
+            ))}
+          </div>
+        ) : isError ? (
+          <p className="mt-5 rounded-xl border border-dashed border-destructive/25 p-4 text-center text-sm text-muted-foreground">
+            Refresh the page to try the stock check again.
+          </p>
         ) : rows.length === 0 ? (
-          <p className="mt-5 rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+          <p className="mt-5 rounded-xl border border-dashed border-white/[0.09] p-4 text-center text-sm text-muted-foreground">
             Nothing is running low right now.
           </p>
         ) : (

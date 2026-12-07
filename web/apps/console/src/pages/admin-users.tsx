@@ -132,7 +132,7 @@ export function AdminUsers({ auth }: { auth: AuthAdapter }) {
           <div className="flex items-center gap-1.5 truncate font-medium">
             <span className="truncate">{user.fullName || user.email}</span>
             {user.isAdmin ? (
-              <Badge variant="secondary" className="bg-violet-100 text-violet-800">
+              <Badge variant="secondary" className="console-accent-text bg-primary/10 ring-1 ring-inset ring-primary/20">
                 Admin
               </Badge>
             ) : null}
@@ -167,10 +167,10 @@ export function AdminUsers({ auth }: { auth: AuthAdapter }) {
           variant="secondary"
           className={
             user.status === 'ACTIVE'
-              ? 'bg-emerald-100 text-emerald-800'
+              ? 'bg-success/10 text-success ring-1 ring-inset ring-success/20'
               : user.status === 'SUSPENDED'
-                ? 'bg-red-100 text-red-800'
-                : 'bg-muted text-muted-foreground'
+                ? 'bg-destructive/10 text-destructive ring-1 ring-inset ring-destructive/20'
+                : 'bg-white/[0.04] text-muted-foreground ring-1 ring-inset ring-white/10'
           }
         >
           {user.status.toLowerCase()}

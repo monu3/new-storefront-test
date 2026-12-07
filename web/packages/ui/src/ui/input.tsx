@@ -7,6 +7,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
     return (
       <input
         type={type}
+        data-slot="input"
         className={cn(
           // `w-full`, not `w-auto`. This shipped as `w-auto`, which makes an input fall back to the
           // browser's intrinsic default of roughly twenty characters — about 204px — no matter how

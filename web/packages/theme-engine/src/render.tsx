@@ -59,6 +59,27 @@ export interface ThemeRendererProps {
    * nowhere.
    */
   showIssues?: boolean;
+  /**
+   * Render one of the theme's extra pages instead of the home page. The page's own sections are
+   * framed by the home page's announcement bar, header and footer.
+   */
+  page?: string | null;
+  /**
+   * Tag every section with `data-section-id`, for the editor's click-to-edit preview. The tag is a
+   * `display: contents` wrapper, so it adds no box — a sticky header still sticks to the page
+   * rather than to a wrapper of its own height. Off on the storefront.
+   */
+  editable?: boolean;
+}
+
+/** The sections a page renders: the home page's chrome around the page's own content. */
+export function pageSections(theme: ThemeConfig, page?: string | null): ThemeConfig['sections'] {
+  if (!page) return theme.sections;
+  const found = theme.pages.find((p) => p.slug === page);
+  if (!found) return [];
+  const top = theme.sections.filter((s) => FRAME_TOP.has(s.type));
+  const bottom = theme.sections.filter((s) => FRAME_BOTTOM.has(s.type));
+  return [...top, ...found.sections, ...bottom];
 }
 
 export function ThemeRenderer({
@@ -66,12 +87,14 @@ export function ThemeRenderer({
   data,
   className,
   showIssues = true,
+  page = null,
+  editable = false,
 }: ThemeRendererProps) {
   // `parseTheme` handles both an object and a JSON string, and reports malformed JSON as an
   // issue rather than throwing, so a storefront degrades to a visible notice instead of a 500.
   const { theme, issues } = parseTheme(config);
 
-  const resolved = resolveSections(theme.sections, data, theme.layout);
+  const resolved = resolveSections(pageSections(theme, page), data, theme.layout);
 
   // A theme that does not validate still renders its valid parts, and says so. Swallowing it is
   // how a storefront ends up silently blank.
@@ -97,9 +120,20 @@ export function ThemeRenderer({
     >
       <div className={PAGE_WIDTH[theme.layout.width]}>
         {invalid ? <ThemeIssues issues={issues} visible={showIssues} shop={data.shopName} /> : null}
-        {resolved.map((section) => (
-          <Section key={section.section.id} resolved={section} />
-        ))}
+        {resolved.map((section) =>
+          editable ? (
+            <div
+              key={section.section.id}
+              data-section-id={section.section.id}
+              data-section-type={section.section.type}
+              style={{ display: 'contents' }}
+            >
+              <Section resolved={section} />
+            </div>
+          ) : (
+            <Section key={section.section.id} resolved={section} />
+          ),
+        )}
         {invalid && resolved.length === 0 ? (
           // Nothing parsed, so nothing to show. A shop with an entirely invalid theme still gets a
           // storefront rather than a white page.

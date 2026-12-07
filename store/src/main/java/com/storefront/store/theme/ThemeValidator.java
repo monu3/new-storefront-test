@@ -74,7 +74,9 @@ public class ThemeValidator {
 		validateVersion(root, issues);
 		validateTokens(root, issues);
 		validateLayout(root, issues);
-		validateSections(root, issues);
+		Set<String> sectionIds = new java.util.HashSet<>();
+		validateSections(root, issues, sectionIds);
+		validatePages(root, issues, sectionIds);
 		validateNav(root, issues);
 		validateFooter(root, issues);
 
@@ -208,21 +210,71 @@ public class ThemeValidator {
 
 	// ------------------------------------------------------------------ sections
 
-	private void validateSections(JsonNode root, List<String> issues) {
-		JsonNode sections = root.get("sections");
+	private void validateSections(JsonNode root, List<String> issues, Set<String> seenIds) {
+		validateSectionList(root.get("sections"), "sections", issues, seenIds);
+	}
+
+	/** The most extra pages a theme may carry. Matches {@code MAX_PAGES} in the frontend schema. */
+	public static final int MAX_PAGES = 10;
+
+	/**
+	 * Extra pages — About, Contact — mirroring {@code pageSchema}.
+	 *
+	 * <p>A page's sections are held to exactly the same rules as the home page's: they are rendered
+	 * by the same components for the same customers, so a page is not a way around the section
+	 * checks. Section ids must be unique across every page, because the editor selects by id alone.
+	 */
+	private void validatePages(JsonNode root, List<String> issues, Set<String> seenIds) {
+		JsonNode pages = root.get("pages");
+		if (pages == null || pages.isNull()) {
+			return;
+		}
+		if (!pages.isArray()) {
+			issues.add("pages: must be an array");
+			return;
+		}
+		if (pages.size() > MAX_PAGES) {
+			issues.add("pages: a theme can have at most " + MAX_PAGES + " pages");
+		}
+
+		Set<String> slugs = new java.util.HashSet<>();
+		for (int i = 0; i < pages.size(); i++) {
+			JsonNode page = pages.get(i);
+			String path = "pages[" + i + "]";
+			if (!page.isObject()) {
+				issues.add(path + ": must be an object");
+				continue;
+			}
+			String slug = text(page, "slug");
+			if (slug == null || !HANDLE.matcher(slug).matches()) {
+				issues.add(path + ".slug: must be lowercase letters, digits and dashes");
+			} else if (!slugs.add(slug)) {
+				issues.add(path + ".slug: '" + slug + "' is used by more than one page");
+			}
+			String title = text(page, "title");
+			if (title == null || title.isBlank() || title.length() > 60) {
+				issues.add(path + ".title: required, at most 60 characters");
+			}
+			JsonNode hidden = page.get("hidden");
+			if (hidden != null && !hidden.isNull() && !hidden.isBoolean()) {
+				issues.add(path + ".hidden: must be true or false");
+			}
+			validateSectionList(page.get("sections"), path + ".sections", issues, seenIds);
+		}
+	}
+
+	private void validateSectionList(JsonNode sections, String listPath, List<String> issues, Set<String> seenIds) {
 		if (sections == null || sections.isNull()) {
 			return;
 		}
 		if (!sections.isArray()) {
-			issues.add("sections: must be an array");
+			issues.add(listPath + ": must be an array");
 			return;
 		}
 
-		Set<String> seenIds = new java.util.HashSet<>();
-
 		for (int i = 0; i < sections.size(); i++) {
 			JsonNode section = sections.get(i);
-			String path = "sections[" + i + "]";
+			String path = listPath + "[" + i + "]";
 
 			if (!section.isObject()) {
 				issues.add(path + ": must be an object");

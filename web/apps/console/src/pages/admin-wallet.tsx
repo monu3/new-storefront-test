@@ -268,19 +268,28 @@ export function AdminWallet({ auth }: { auth: AuthAdapter }) {
         onPageChange={setPage}
         toolbar={
           <div className="flex gap-1">
-            {STATUS_TABS.map((tab) => (
-              <Button
-                key={tab.label}
-                size="sm"
-                variant={status === tab.value ? 'default' : 'ghost'}
-                onClick={() => {
-                  setStatus(tab.value);
-                  setPage(0);
-                }}
-              >
-                {tab.label}
-              </Button>
-            ))}
+            {STATUS_TABS.map((tab) => {
+              const active = status === tab.value;
+              return (
+                <button
+                  key={tab.label}
+                  type="button"
+                  onClick={() => {
+                    setStatus(tab.value);
+                    setPage(0);
+                  }}
+                  aria-pressed={active}
+                  className={cn(
+                    'h-7 rounded-full px-3 text-[12px] font-medium transition-colors',
+                    active
+                      ? 'bg-white/[0.08] text-foreground'
+                      : 'text-muted-foreground hover:bg-white/[0.04] hover:text-foreground',
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
         }
         empty={

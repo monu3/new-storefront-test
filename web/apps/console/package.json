@@ -13,6 +13,9 @@
     "clean": "rm -rf dist .turbo"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/onest": "^5.3.2",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "@store-app/api-client": "workspace:*",
     "@store-app/auth": "workspace:*",
     "@store-app/enums": "workspace:*",

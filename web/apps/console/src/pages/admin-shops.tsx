@@ -315,14 +315,14 @@ export function AdminShops({ auth }: { auth: AuthAdapter }) {
 function StatusBadge({ status }: { status: string }) {
   const variant =
     status === 'VERIFIED'
-      ? 'bg-emerald-100 text-emerald-800'
+      ? 'bg-success/10 text-success ring-1 ring-inset ring-success/20'
       : status === 'SUSPENDED'
-        ? 'bg-red-100 text-red-800'
+        ? 'bg-destructive/10 text-destructive ring-1 ring-inset ring-destructive/20'
         : status === 'REJECTED'
-          ? 'bg-orange-100 text-orange-800'
+          ? 'bg-warning/10 text-warning ring-1 ring-inset ring-warning/20'
           : status === 'PENDING_REVIEW'
-            ? 'bg-amber-100 text-foreground'
-            : 'bg-muted text-muted-foreground';
+            ? 'bg-warning/10 text-warning ring-1 ring-inset ring-warning/20'
+            : 'bg-white/[0.04] text-muted-foreground ring-1 ring-inset ring-white/10';
 
   return (
     <Badge className={variant} variant="secondary">

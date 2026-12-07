@@ -15,6 +15,7 @@ import {
 } from '@store-app/ui';
 import { cn } from '@store-app/ui';
 
+import { PageHeader } from '../components/page-header';
 import { formatDateTime, readProblem } from '../lib/format';
 
 /**
@@ -145,29 +146,25 @@ export function AdminDashboard({ auth }: { auth: AuthAdapter }) {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Platform</h1>
-          {/* The window goes at the top of the screen, once, rather than on each tile. Every
-              figure below it is for this window and nothing else. */}
-          <p className="text-muted-foreground">
-            {data.window}. As of {formatDateTime(data.asOf)}.
-          </p>
-        </div>
-        <div className="flex gap-1" role="group" aria-label="Reporting window">
-          {[7, 30, 90, 365].map((option) => (
-            <Button
-              key={option}
-              size="sm"
-              variant={option === days ? 'default' : 'outline'}
-              onClick={() => setDays(option)}
-              aria-pressed={option === days}
-            >
-              {option === 365 ? '1y' : `${option}d`}
-            </Button>
-          ))}
-        </div>
-      </header>
+      <PageHeader
+        title="Platform overview"
+        description={`Last ${days === 365 ? 'year' : `${days} days`} · as of ${formatDateTime(data.asOf)}`}
+        actions={
+          <div className="flex gap-1" role="group" aria-label="Reporting window">
+            {[7, 30, 90, 365].map((option) => (
+              <Button
+                key={option}
+                size="sm"
+                variant={option === days ? 'default' : 'outline'}
+                onClick={() => setDays(option)}
+                aria-pressed={option === days}
+              >
+                {option === 365 ? '1y' : `${option}d`}
+              </Button>
+            ))}
+          </div>
+        }
+      />
 
       {/* --- trading */}
       <section className="space-y-3">
@@ -345,7 +342,7 @@ export function AdminDashboard({ auth }: { auth: AuthAdapter }) {
                     {shop.shopId.slice(0, 8)}
                   </span>
                   {shop.featured ? (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-foreground">
+                    <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[10px] text-warning ring-1 ring-inset ring-warning/20">
                       Featured
                     </span>
                   ) : null}

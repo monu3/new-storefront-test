@@ -10,6 +10,7 @@ import { parseTheme } from '@store-app/theme-engine';
 import type { StorefrontData, ThemeConfig } from '@store-app/theme-engine';
 import { Badge, Button, cn } from '@store-app/ui';
 
+import { PageHeader } from '../components/page-header';
 import { ScaledPreview } from '../components/theme/scaled-preview';
 
 /**
@@ -198,43 +199,28 @@ export function ShopTheme({ auth }: { auth: AuthAdapter }) {
   if (loading) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-semibold">Themes</h1>
+        <PageHeader
+          title="Appearance"
+          description="Pick the look of your shop. A theme you choose here becomes a draft — customers keep seeing the current one until you publish."
+        />
         <p className="text-sm text-muted-foreground">Loading your themes…</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Themes</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Pick the look of your shop. A theme you choose here becomes a draft — customers keep
-            seeing the current one until you publish.
-          </p>
-        </div>
-        {shopSlug ? (
-          <Button variant="outline" onClick={() => window.open(storefrontUrl, '_blank')}>
-            Preview store
-          </Button>
-        ) : null}
-      </header>
-
-      {/* Dukaan opens with a banner; ours states the same thing in the shop owner's terms. */}
-      <section className="relative overflow-hidden rounded-[1.75rem] bg-primary px-8 py-10 text-primary-foreground">
-        <div className="relative z-10 max-w-xl">
-          <h2 className="text-3xl font-semibold tracking-tight">Elevate your shop&rsquo;s look</h2>
-          <p className="mt-3 text-sm text-primary-foreground/80">
-            Start from a theme, then make it yours — colours, type, sections and banners. Nothing
-            goes live until you say so.
-          </p>
-        </div>
-        {/* Decoration, not content: hidden from assistive tech and the print stylesheet. */}
-        <div aria-hidden className="pointer-events-none absolute -right-10 -top-16 size-64 rounded-full border border-primary-foreground/15" />
-        <div aria-hidden className="pointer-events-none absolute -right-24 top-10 size-72 rounded-full border border-primary-foreground/10" />
-        <div aria-hidden className="pointer-events-none absolute right-24 top-20 size-24 rounded-[2rem] bg-primary-foreground/10" />
-      </section>
+    <div className="space-y-7">
+      <PageHeader
+        title="Appearance"
+        description="Pick the look of your shop. A theme you choose here becomes a draft — customers keep seeing the current one until you publish."
+        actions={
+          shopSlug ? (
+            <Button variant="outline" onClick={() => window.open(storefrontUrl, '_blank')}>
+              Preview store
+            </Button>
+          ) : null
+        }
+      />
 
       {status ? (
         <p role="status" className="whitespace-pre-line rounded-lg border border-border bg-secondary px-4 py-3 text-sm text-secondary-foreground">
@@ -244,7 +230,7 @@ export function ShopTheme({ auth }: { auth: AuthAdapter }) {
 
       <section aria-labelledby="your-themes">
         <div className="mb-4 flex items-baseline justify-between gap-4">
-          <h2 id="your-themes" className="text-lg font-semibold">
+          <h2 id="your-themes" className="font-heading text-[18px] font-medium tracking-[-0.02em]">
             Your themes
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -273,7 +259,7 @@ export function ShopTheme({ auth }: { auth: AuthAdapter }) {
                   data={previewData}
                   note={
                     confirming
-                      ? 'Delete this draft? Customers keep seeing the live theme.'
+                      ? 'Delete this draft? The live storefront stays live.'
                       : theme.published
                         ? 'Live on your storefront'
                         : 'Draft — not published'
@@ -302,7 +288,7 @@ export function ShopTheme({ auth }: { auth: AuthAdapter }) {
                       <div className="flex items-center gap-1">
                         <Button
                           size="sm"
-                          variant={theme.published ? 'secondary' : 'outline'}
+                          variant={theme.published ? 'default' : 'outline'}
                           onClick={() => edit(theme)}
                         >
                           {theme.published ? 'Customize' : 'Edit draft'}
@@ -358,8 +344,8 @@ export function ShopTheme({ auth }: { auth: AuthAdapter }) {
                 className={cn(
                   'rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors',
                   shelf === option
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                    ? 'border-white/[0.12] bg-white/[0.08] text-foreground'
+                    : 'border-white/[0.07] bg-white/[0.02] text-muted-foreground hover:border-white/[0.14] hover:text-foreground',
                 )}
               >
                 {option}
@@ -481,7 +467,7 @@ function ThemeCard({
       <div
         className={cn(
           'flex items-center justify-between gap-3 border-t px-4 py-3',
-          live ? 'border-transparent bg-foreground text-background' : 'border-border',
+          live ? 'border-primary/25 bg-primary/[0.09]' : 'border-border',
         )}
       >
         <div className="min-w-0">
@@ -489,7 +475,7 @@ function ThemeCard({
             <p
               className={cn(
                 'text-[10px] font-medium uppercase tracking-[0.09em]',
-                live ? 'text-background/60' : 'text-muted-foreground',
+                live ? 'console-accent-text' : 'text-muted-foreground',
               )}
             >
               {category}
@@ -503,7 +489,7 @@ function ThemeCard({
               </Badge>
             ) : null}
           </div>
-          <p className={cn('truncate text-xs', live ? 'text-background/70' : 'text-muted-foreground')}>
+          <p className={cn('truncate text-xs', live ? 'text-muted-foreground' : 'text-muted-foreground')}>
             {note}
           </p>
         </div>

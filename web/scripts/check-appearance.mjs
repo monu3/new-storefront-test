@@ -72,7 +72,7 @@ console.log('\nAPPEARANCE: themes gallery');
 await page.goto('http://localhost:5173/shop/theme', { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(6000);
 
-check('gallery renders its title', (await page.getByRole('heading', { name: 'Themes', exact: true }).count()) === 1);
+check('gallery renders its title', (await page.getByRole('heading', { name: 'Appearance', exact: true }).count()) === 1);
 
 const useThemeButtons = page.getByRole('button', { name: /^Use theme$/ });
 const useThemeCount = await useThemeButtons.count();
@@ -156,15 +156,13 @@ if (await showName.count()) {
 
 // The sidebar link is the one link whose whole job is "see your shop", and it used to point at a
 // console route that does not exist.
-const visit = page.locator('aside a', { hasText: 'Visit your shop' }).first();
+const visit = page.locator('aside a', { hasText: 'Visit store' }).first();
 const visitHref = (await visit.getAttribute('href')) ?? '';
 check('sidebar shop link leaves the console', visitHref.startsWith('http'), visitHref);
 
-// Measured, not asserted. The console has no phone layout at all: its 264px fixed sidebar sits
-// beside the content at every width, so `/shop/products` overflows a 390px viewport by 900px
-// before Appearance is involved. Reporting the number keeps it visible without pretending this
-// work either caused or fixed it.
-console.log('\nAPPEARANCE: phone (console-wide limitation, not a gate)');
+// Measured, not asserted. The console rail is a drawer below `lg`, so the canvas should fit a
+// 390px viewport; this line keeps horizontal regressions visible in the Appearance walk too.
+console.log('\nAPPEARANCE: phone (overflow is reported, not a gate)');
 await page.setViewportSize({ width: 390, height: 844 });
 
 for (const [name, url] of [

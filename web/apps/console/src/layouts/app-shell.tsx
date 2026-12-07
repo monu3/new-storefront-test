@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router-dom';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
-  ChevronRight,
+  ChevronsUpDown,
   CircleHelp,
   CreditCard,
-  FileText,
+  ExternalLink,
   Gauge,
   Image,
   Landmark,
@@ -17,8 +17,12 @@ import {
   LogOut,
   Menu as MenuIcon,
   PackageX,
+  PanelLeftClose,
+  PanelLeftOpen,
   Percent,
+  Plus,
   ScrollText,
+  Search,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -33,21 +37,20 @@ import {
 import { APP_ROLE, readEnv, resolveConsoleUser } from '@store-app/auth';
 import type { AuthAdapter } from '@store-app/auth';
 import { authorizedFetch } from '@store-app/auth';
-import { dashboard as dashboardApi } from '@store-app/api-client';
 import type { Dashboard } from '@store-app/api-client';
-import { Avatar, Separator as UiSeparator, Switch } from '@store-app/ui';
+import { Avatar, Separator as UiSeparator } from '@store-app/ui';
 import { cn } from '@store-app/ui';
 
 /**
- * The console shell (Phase 4).
+ * The console shell.
  *
- * <p>Layout replicated from the reference application's dashboard, which is the frame every shop
- * screen hangs inside: a dark sidebar carrying identity and navigation, a white top bar carrying
- * the page title and the account controls, and the page itself in the remaining space.
+ * <p>The visual language is a dark operator workspace: a persistent rail for identity and
+ * navigation, a quiet top strip for global search and alerts, and a canvas that belongs to the
+ * page. The rail is deliberately calmer than the content — it should be possible to ignore it.
  *
  * <p><b>One data fetch for the whole shell.</b> The shop name, slug and follower count appear in
- * the sidebar and the top bar on every screen, so fetching them per page would be a request the
- * user cannot see and the network cannot avoid. It is fetched once here.
+ * the sidebar on every screen, so fetching them per page would be a request the user cannot see
+ * and the network cannot avoid. It is fetched once here.
  */
 export function AppShell({ auth }: { auth: AuthAdapter }) {
   const navigate = useNavigate();
@@ -56,13 +59,40 @@ export function AppShell({ auth }: { auth: AuthAdapter }) {
   const [user, setUser] = useState(() => resolveConsoleUser(auth.getSession()));
   const [profileOpen, setProfileOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  // The sidebar is a drawer below `lg`. Navigating closes it, so tapping a link on a phone lands on
-  // the page rather than leaving the menu covering it.
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [storeMenuOpen, setStoreMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [activeResult, setActiveResult] = useState(0);
+  // The sidebar is a drawer below `lg`. Navigating closes it, so tapping a link on a phone lands
+  // on the page rather than leaving the menu covering it.
   const [navOpen, setNavOpen] = useState(false);
+  // The rail collapses to icons on desktop. Remembered because it is a workspace preference,
+  // not a transient piece of page state.
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return window.localStorage.getItem('store.console.rail') === 'collapsed';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('store.console.rail', collapsed ? 'collapsed' : 'expanded');
+    } catch {
+      // Private mode or a blocked storage partition. The preference is cosmetic.
+    }
+  }, [collapsed]);
+
   useEffect(() => {
     setNavOpen(false);
     setHelpOpen(false);
     setProfileOpen(false);
+    setNotificationsOpen(false);
+    setStoreMenuOpen(false);
+    setSearchOpen(false);
+    setQuery('');
   }, [location.pathname]);
 
   useEffect(() => {
@@ -90,20 +120,12 @@ export function AppShell({ auth }: { auth: AuthAdapter }) {
   }, [auth, navigate]);
 
   /**
-   * Whether this account owns a shop, and whether it has finished signing up (Phase 8.5).
+   * Whether this account owns a shop, and whether it has finished signing up.
    *
-   * <p><b>The gate is ownership, not the SHOP role.</b> Those are different questions and the token
-   * answers only the second. An administrator who also holds SHOP — which is a perfectly normal
-   * configuration, and is what the platform's own administrator account looks like — passes a role
-   * check and owns nothing, so a role-gated query fires for a shop that does not exist and every
-   * admin screen carries a background 403.
-   *
-   * <p>That noise is worse than it sounds: a 403 on every screen is exactly the thing that hides a
-   * real 403 the day one appears. The project's code has warned about it since Phase 0 without ever
-   * fixing it, because the gate kept asking the wrong question.
-   *
-   * <p>{@code /api/v1/shop/me} answers 200 either way and says which it is, so this is one request
-   * that is true for an owner, for a fresh owner, and for an administrator.
+   * <p><b>The gate is ownership, not the SHOP role.</b> Those are different questions and the
+   * token answers only the second. An administrator who also holds SHOP — which is a normal
+   * configuration — passes a role check and owns nothing, so a role-gated query fires for a shop
+   * that does not exist and every admin screen carries a background 403.
    */
   const isShopRoleHolder = user.session.roles.includes(APP_ROLE.SHOP);
 
@@ -125,12 +147,10 @@ export function AppShell({ auth }: { auth: AuthAdapter }) {
    * Whether to bounce this owner to the sign-up step.
    *
    * <p><b>Only on shop routes, and never onto the sign-up page itself.</b> An owner who has just
-   * signed up must not be redirected straight back to the form they submitted — which is what a
-   * guard that does not exclude its own target does, forever, because the query is cached.
-   *
-   * <p>Unknown is treated as "not yet", so the guard holds while the query is in flight. The cost
-   * is a redirect that resolves in a few hundred milliseconds; the benefit is never showing a
-   * dashboard for a shop whose name is still "My shop".
+   * signed up must not be redirected straight back to the form they submitted. Unknown is treated
+   * as "not yet", so the guard holds while the query is in flight; the cost is a redirect that
+   * resolves in a few hundred milliseconds, the benefit is never showing a dashboard for a shop
+   * whose name is still "My shop".
    */
   const needsOnboarding =
     isShopRoleHolder &&
@@ -142,296 +162,633 @@ export function AppShell({ auth }: { auth: AuthAdapter }) {
     queryKey: ['shop-dashboard'],
     queryFn: async () => {
       // authorizedFetch attaches the Bearer token and refreshes it first if it is near expiry.
-      // The console's own api-client helpers cannot do that without the auth adapter, so the
-      // request goes through here rather than through `dashboard.summary()`.
-      void dashboardApi;
       const response = await authorizedFetch(auth, '/api/v1/shop/dashboard');
       if (!response.ok) throw new Error(`Dashboard request failed: ${response.status}`);
       return (await response.json()) as Dashboard;
     },
-    // <b>Shop owners only.</b>
-    //
-    // <p>This used to be gated on "is authenticated", which meant an admin — who owns no shop —
-    // fired it on every admin page and got a 403 it has no way to act on. The response is used for
-    // the shop identity chip, the follower count and the "publish my shop" switch, all of which are
-    // shop-only concepts, so there was never a reason for an admin to ask.
-    //
-    // <p>It is worth fixing rather than tolerating: a 403 in the console on every admin screen is
-    // background noise that will hide a real 403 the day one appears.
-    // Gate on owning a shop, not on holding the role -- see the note above. `shopMe` is still
-    // loading on the first render, so this starts false and enables once the answer arrives.
     enabled: user.session.authenticated && ownsShop,
     staleTime: 60_000,
   });
 
+  const isAdmin = user.session.roles.includes(APP_ROLE.ADMIN);
+  const groups = isAdmin ? ADMIN_GROUPS : SHOP_GROUPS;
+  const path = location.pathname;
+  const nav = useMemo(() => {
+    const items = groups.flatMap((group) => group.items);
+    // Settings is rendered at the foot of the rail, outside the groups, but it still has to
+    // participate in "which item is the current page" or Home stays lit on /shop/settings.
+    if (!isAdmin) items.push({ to: '/shop/settings', label: 'Settings', icon: Settings });
+    return items;
+  }, [groups, isAdmin]);
+
+  const commandItems = useMemo(() => {
+    const items: NavItem[] = [...nav];
+    if (!isAdmin && ownsShop) {
+      items.unshift({ to: '/shop/products/new', label: 'New product', icon: Plus });
+    }
+    return items;
+  }, [isAdmin, nav, ownsShop]);
+
+  const results = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return commandItems;
+    return commandItems.filter((item) => item.label.toLowerCase().includes(needle));
+  }, [commandItems, query]);
+
+  useEffect(() => {
+    setActiveResult(0);
+  }, [query, searchOpen]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchOpen((open) => !open);
+        setQuery('');
+      }
+      if (event.key === 'Escape') setSearchOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   if (!ready) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-muted text-muted-foreground">
-        Loading…
+      <div className="flex min-h-dvh items-center justify-center bg-background text-sm text-muted-foreground">
+        Loading your workspace…
       </div>
     );
   }
   if (!user.session.authenticated) return <p className="p-8">Redirecting to sign in…</p>;
 
-  // ------------------------------------------------------------- onboarding guard
-  //
-  // An owner who has not finished signing up sees this instead of the whole console. Returned
-  // before anything renders rather than as a fragment around it, so there is no frame of a sidebar
-  // for a dashboard they are not ready for.
   if (needsOnboarding) {
     return <Navigate to="/shop/start" replace />;
   }
 
-  const isAdmin = user.session.roles.includes(APP_ROLE.ADMIN);
-  const nav = isAdmin ? ADMIN_NAV : SHOP_NAV;
-  const path = location.pathname;
+  const storefrontUrl = `${readEnv('VITE_STOREFRONT_URL') ?? 'http://localhost:3000'}/s/${stats?.shopSlug ?? ''}`;
+
+  const openSearch = () => {
+    setQuery('');
+    setSearchOpen(true);
+  };
+
+  const go = (to: string) => {
+    setSearchOpen(false);
+    navigate(to);
+  };
 
   return (
-    <div className="flex min-h-dvh bg-background">
+    <div className="console-shell flex min-h-dvh" data-collapsed={collapsed || undefined}>
       {/* ------------------------------------------------------------ sidebar */}
       {navOpen ? (
         <button
           type="button"
           aria-label="Close menu"
           onClick={() => setNavOpen(false)}
-          className="fixed inset-0 z-40 bg-foreground/30 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] lg:hidden"
         />
       ) : null}
+
       <aside
         id="console-sidebar"
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-[264px] shrink-0 flex-col border-r border-border bg-secondary text-foreground transition-transform duration-200',
+          'console-rail fixed inset-y-0 left-0 z-50 flex shrink-0 flex-col transition-[width,transform] duration-200',
+          collapsed ? 'lg:w-[72px]' : 'lg:w-[248px]',
+          'w-[248px]',
           'lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0',
-          navOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full',
+          navOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
         )}
       >
-        <div className="flex items-center justify-end px-3 pt-3 lg:hidden">
+        {/* Brand */}
+        <div
+          className={cn(
+            'flex h-16 shrink-0 items-center gap-2.5 px-4',
+            collapsed && 'lg:justify-center lg:px-0',
+          )}
+        >
+          <Link
+            to={isAdmin ? '/admin' : '/shop'}
+            aria-label="store.app home"
+            className="flex min-w-0 items-center gap-2.5"
+          >
+            <span className="console-brand-mark grid size-7 shrink-0 place-items-center rounded-[9px] text-white">
+              <Store className="size-[15px]" aria-hidden />
+            </span>
+            <span
+              className={cn(
+                'console-wordmark truncate text-[15px] font-semibold tracking-[-0.03em] text-foreground',
+                collapsed && 'lg:hidden',
+              )}
+            >
+              store.app
+            </span>
+          </Link>
+          <button
+            type="button"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={() => setCollapsed((value) => !value)}
+            className="ml-auto hidden size-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground lg:grid"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="size-4" aria-hidden />
+            ) : (
+              <PanelLeftClose className="size-4" aria-hidden />
+            )}
+          </button>
           <button
             type="button"
             aria-label="Close menu"
             onClick={() => setNavOpen(false)}
-            className="rounded-lg p-2 text-muted-foreground hover:bg-card hover:text-foreground"
+            className="ml-auto grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-white/5 hover:text-foreground lg:hidden"
           >
-            <X className="size-5" aria-hidden />
+            <X className="size-4" aria-hidden />
           </button>
         </div>
-        <div className="p-3 max-lg:pt-0">
-          <div className="flex items-center gap-3 rounded-lg border border-border bg-card p-3">
-            <div className="relative">
-              <Avatar className="size-10 bg-primary text-primary-foreground">
-                {ownsShop ? <Store className="size-5" aria-hidden /> : <ShieldCheck className="size-5" aria-hidden />}
-              </Avatar>
-              {/*
-                The verified dot describes a *shop*. An account without one has no verification
-                state to report, and drawing an amber "not verified yet" dot against a platform
-                operator says something untrue about them.
-              */}
-              {ownsShop ? (
-                <span
-                  className={cn(
-                    'absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full ring-2 ring-card',
-                    stats?.verified ? 'bg-success/100' : 'bg-warning/100',
-                  )}
-                  title={stats?.verified ? 'Verified shop' : 'Not verified yet'}
-                />
-              ) : null}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-foreground">
-                {/* The shop's name belongs here only if there is a shop. Falling back to the
-                    person's own name made an operator's sidebar look like an unconfigured shop. */}
-                {ownsShop ? (stats?.shopName ?? 'Your shop') : (user.session.fullName ?? 'Platform operator')}
-              </p>
-              {/* Absolute, because the storefront is a different app. This pointed at
-                  `/preview/<slug>` inside the console router, which has no such route — the one
-                  link whose entire job is "see your shop" landed on Not Found. */}
-              {ownsShop ? (
-                <a
-                  href={`${readEnv('VITE_STOREFRONT_URL') ?? 'http://localhost:3000'}/s/${stats?.shopSlug ?? ''}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-                >
-                  Visit your shop
-                  <ChevronRight className="size-3" aria-hidden />
-                </a>
-              ) : (
-                <p className="mt-0.5 text-xs text-muted-foreground">Platform operator</p>
+
+        {/* Store switcher */}
+        <div className={cn('px-3 pb-2', collapsed && 'lg:px-2')}>
+          <div className="relative">
+            <button
+              type="button"
+              aria-label={`Switch store. Current store: ${ownsShop ? (stats?.shopName ?? 'your shop') : 'platform'}`}
+              aria-expanded={storeMenuOpen}
+              onClick={() => {
+                setStoreMenuOpen((open) => !open);
+                setProfileOpen(false);
+                setHelpOpen(false);
+              }}
+              className={cn(
+                'flex w-full items-center gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.025] p-2 text-left transition-colors hover:border-white/[0.12] hover:bg-white/[0.05]',
+                collapsed && 'lg:justify-center lg:border-transparent lg:bg-transparent lg:p-0',
               )}
-            </div>
+            >
+              <span className="relative grid size-8 shrink-0 place-items-center rounded-[9px] bg-primary/15 text-primary">
+                {ownsShop ? (
+                  <Store className="size-4" aria-hidden />
+                ) : (
+                  <ShieldCheck className="size-4" aria-hidden />
+                )}
+                {ownsShop ? (
+                  <span
+                    className={cn(
+                      'absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full ring-2 ring-[hsl(var(--frame))]',
+                      stats?.verified ? 'bg-success' : 'bg-warning',
+                    )}
+                    title={stats?.verified ? 'Verified shop' : 'Not verified yet'}
+                  />
+                ) : null}
+              </span>
+              <span className={cn('min-w-0 flex-1', collapsed && 'lg:hidden')}>
+                <span className="block truncate text-[13px] font-medium text-foreground">
+                  {ownsShop ? (stats?.shopName ?? 'Your shop') : 'Platform console'}
+                </span>
+                <span className="block truncate text-[11px] text-muted-foreground">
+                  {ownsShop ? (stats?.shopSlug ? `${stats.shopSlug}.store.app` : 'No domain yet') : 'Operator workspace'}
+                </span>
+              </span>
+              <ChevronsUpDown
+                className={cn('size-3.5 shrink-0 text-muted-foreground', collapsed && 'lg:hidden')}
+                aria-hidden
+              />
+            </button>
+
+            {storeMenuOpen ? (
+              <Menu
+                onClose={() => setStoreMenuOpen(false)}
+                className={cn(
+                  'absolute top-full z-40 mt-2 w-64',
+                  collapsed ? 'left-0 lg:left-14' : 'left-0',
+                )}
+              >
+                <div className="px-3 py-2">
+                  <p className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                    {ownsShop ? 'Current store' : 'Workspace'}
+                  </p>
+                  <p className="mt-1 truncate text-sm font-medium">
+                    {ownsShop ? (stats?.shopName ?? 'Your shop') : 'Platform console'}
+                  </p>
+                </div>
+                <UiSeparator />
+                {ownsShop ? (
+                  <MenuItem
+                    onClick={() => {
+                      setStoreMenuOpen(false);
+                      navigate('/shop/theme');
+                    }}
+                  >
+                    <Sparkles className="size-4" aria-hidden />
+                    Appearance
+                  </MenuItem>
+                ) : null}
+                <MenuItem
+                  onClick={() => {
+                    setStoreMenuOpen(false);
+                    navigate(isAdmin ? '/admin' : '/shop/settings');
+                  }}
+                >
+                  <Settings className="size-4" aria-hidden />
+                  {isAdmin ? 'Admin overview' : 'Store settings'}
+                </MenuItem>
+                {ownsShop ? (
+                  <MenuItem
+                    onClick={() => {
+                      setStoreMenuOpen(false);
+                      window.open(storefrontUrl, '_blank', 'noopener');
+                    }}
+                  >
+                    <ExternalLink className="size-4" aria-hidden />
+                    Visit storefront
+                  </MenuItem>
+                ) : null}
+              </Menu>
+            ) : null}
           </div>
+
+          {ownsShop ? (
+            <a
+              href={storefrontUrl}
+              target="_blank"
+              rel="noreferrer"
+              className={cn(
+                'mt-1 flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] text-muted-foreground transition-colors hover:bg-white/[0.04] hover:text-foreground',
+                collapsed && 'lg:hidden',
+              )}
+            >
+              <ExternalLink className="size-3.5" aria-hidden />
+              Visit store
+            </a>
+          ) : null}
         </div>
 
-        <nav aria-label="Console" className="flex-1 space-y-1 overflow-y-auto px-3">
-          {nav.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              icon={item.icon}
-              label={item.label}
-              active={isNavActive(item, nav, path)}
-            />
+        {/* Navigation */}
+        <nav
+          aria-label="Console"
+          className={cn('console-rail-scroll flex-1 overflow-y-auto px-3 pb-3', collapsed && 'lg:px-3')}
+        >
+          {groups.map((group) => (
+            <div key={group.label} className="mt-4 first:mt-1">
+              <p className={cn('console-nav-label px-2.5 pb-1.5', collapsed && 'lg:hidden')}>
+                {group.label}
+              </p>
+              {collapsed ? <div className="mx-auto mb-2 hidden h-px w-6 bg-white/[0.07] lg:block" /> : null}
+              <div className="space-y-0.5">
+                {group.items.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    icon={item.icon}
+                    label={item.label}
+                    collapsed={collapsed}
+                    active={isNavActive(item, nav, path)}
+                  />
+                ))}
+              </div>
+            </div>
           ))}
         </nav>
 
-        {ownsShop && !isAdmin ? (
-          <div className="p-3">
-            <Link
-              to="/shop/billing"
-              className="flex items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-card"
+        {/* Bottom */}
+        <div className={cn('shrink-0 border-t border-white/[0.07] p-3', collapsed && 'lg:px-3')}>
+          {ownsShop && !isAdmin ? (
+            <div
+              className={cn(
+                'mb-3 rounded-xl border border-primary/20 bg-primary/[0.08] p-3',
+                collapsed && 'lg:hidden',
+              )}
             >
-              <Sparkles className="size-5 shrink-0 text-primary" aria-hidden />
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-foreground">Upgrade plan</p>
-                <p className="text-xs text-muted-foreground">Get extra benefits</p>
+              <div className="flex items-center gap-2">
+                <Sparkles className="size-4 text-primary" aria-hidden />
+                <p className="text-[12px] font-medium text-foreground">Unlock more</p>
               </div>
-            </Link>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                More products, lower commission and priority support.
+              </p>
+              <Link
+                to="/shop/billing"
+                className="mt-2.5 inline-flex h-7 items-center rounded-full bg-primary px-3 text-[11px] font-medium text-primary-foreground"
+              >
+                Upgrade plan
+              </Link>
+            </div>
+          ) : null}
+
+          {!isAdmin ? (
+            <NavLink
+              to="/shop/settings"
+              icon={Settings}
+              label="Settings"
+              collapsed={collapsed}
+              active={isNavActive({ to: '/shop/settings', label: 'Settings', icon: Settings }, nav, path)}
+            />
+          ) : null}
+
+          <div className="relative mt-0.5">
+            <button
+              type="button"
+              aria-label="Help"
+              aria-expanded={helpOpen}
+              onClick={() => {
+                setHelpOpen((open) => !open);
+                setProfileOpen(false);
+                setNotificationsOpen(false);
+              }}
+              className={cn(
+                'console-nav-link w-full',
+                collapsed && 'lg:justify-center lg:px-0',
+              )}
+            >
+              <CircleHelp className="size-4 shrink-0" aria-hidden />
+              <span className={cn('truncate', collapsed && 'lg:hidden')}>Help &amp; shortcuts</span>
+            </button>
+            {helpOpen ? (
+              <Menu
+                onClose={() => setHelpOpen(false)}
+                className={cn('absolute bottom-full z-40 mb-2 w-60', collapsed ? 'left-0 lg:left-14' : 'left-0')}
+              >
+                <MenuItem onClick={() => { setHelpOpen(false); openSearch(); }}>
+                  <Search className="size-4" aria-hidden />
+                  Search &amp; shortcuts
+                  <span className="ml-auto font-mono text-[10px] text-muted-foreground">⌘K</span>
+                </MenuItem>
+                <MenuItem onClick={() => { setHelpOpen(false); window.location.href = 'mailto:support@store.app'; }}>
+                  <LifeBuoy className="size-4" aria-hidden />
+                  Contact support
+                </MenuItem>
+              </Menu>
+            ) : null}
           </div>
-        ) : null}
+
+          <div className="relative mt-1">
+            <button
+              type="button"
+              aria-label={`Account menu for ${user.session.fullName ?? 'this account'}`}
+              aria-expanded={profileOpen}
+              onClick={() => {
+                setProfileOpen((open) => !open);
+                setHelpOpen(false);
+                setNotificationsOpen(false);
+              }}
+              className={cn(
+                'flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-white/[0.05]',
+                collapsed && 'lg:justify-center lg:p-0',
+              )}
+            >
+              <Avatar className="size-8 shrink-0 bg-primary/15 text-primary">
+                <Store className="size-4" aria-hidden />
+              </Avatar>
+              <span className={cn('min-w-0 flex-1', collapsed && 'lg:hidden')}>
+                <span className="block truncate text-[12.5px] font-medium text-foreground">
+                  {user.session.fullName ?? 'Account'}
+                </span>
+                <span className="block truncate text-[11px] text-muted-foreground">
+                  {user.session.email}
+                </span>
+              </span>
+              <ChevronsUpDown
+                className={cn('size-3.5 shrink-0 text-muted-foreground', collapsed && 'lg:hidden')}
+                aria-hidden
+              />
+            </button>
+
+            {profileOpen ? (
+              <Menu
+                onClose={() => setProfileOpen(false)}
+                className={cn('absolute bottom-full z-40 mb-2 w-72', collapsed ? 'left-0 lg:left-14' : 'left-0')}
+              >
+                <div className="flex items-center gap-3 px-3 py-3">
+                  <Avatar className="size-10 bg-primary/15 text-primary">
+                    <Store className="size-4" aria-hidden />
+                  </Avatar>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{user.session.fullName ?? 'Account'}</p>
+                    <p className="truncate text-xs text-muted-foreground">{user.session.email}</p>
+                  </div>
+                </div>
+                <UiSeparator />
+                {ownsShop ? (
+                  <div className="flex items-center justify-between px-3 py-2.5">
+                    <span className="text-sm">Shop status</span>
+                    {/* A switch reads as a setting the owner can change; verification is decided
+                        by the platform. Show the state, not a control that would undo itself. */}
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset',
+                        stats?.verified
+                          ? 'bg-success/10 text-success ring-success/20'
+                          : 'bg-white/[0.04] text-muted-foreground ring-white/10',
+                      )}
+                    >
+                      {stats?.verified ? <ShieldCheck className="size-3" aria-hidden /> : null}
+                      {stats?.verified ? 'Verified' : 'Unverified'}
+                    </span>
+                  </div>
+                ) : null}
+                <MenuItem
+                  onClick={() => {
+                    setProfileOpen(false);
+                    navigate(isAdmin ? '/admin' : '/shop/settings');
+                  }}
+                >
+                  <Settings className="size-4" aria-hidden />
+                  Settings
+                </MenuItem>
+                <UiSeparator />
+                <MenuItem
+                  danger
+                  onClick={async () => {
+                    setProfileOpen(false);
+                    await auth.logout();
+                    navigate('/login');
+                  }}
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="grid size-7 place-items-center rounded-md bg-destructive/10 text-destructive">
+                      <LogOut className="size-4" aria-hidden />
+                    </span>
+                    Sign out
+                  </span>
+                </MenuItem>
+              </Menu>
+            ) : null}
+          </div>
+        </div>
       </aside>
 
       {/* ------------------------------------------------------------ main column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:h-[72px] sm:px-6">
-          <div className="flex min-w-0 items-center gap-2">
-            <button
-              type="button"
-              aria-label="Open menu"
-              aria-controls="console-sidebar"
-              aria-expanded={navOpen}
-              onClick={() => setNavOpen(true)}
-              className="-ml-2 rounded-lg p-2 text-foreground hover:bg-muted lg:hidden"
-            >
-              <MenuIcon className="size-5" aria-hidden />
-            </button>
-            <PageTitle pathname={path} />
-          </div>
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            {/*
-              Only for a real shop. An operator who owns none was being shown "Followers: 0", which
-              reads as a shop with no audience rather than as an account with no shop — and it was
-              a link into a shop screen they cannot use.
-            */}
-            {ownsShop ? (
-              <Link
-                to="/shop/audience"
-                aria-label={`Followers: ${stats?.followers ?? 0}`}
-                className="mr-1 inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:mr-2"
-              >
-                <Users className="size-4 text-muted-foreground" aria-hidden />
-                <span className="hidden sm:inline">Followers</span>
-                <span className="tabular-nums">{stats?.followers ?? 0}</span>
-              </Link>
-            ) : null}
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 bg-[hsl(var(--canvas))]/85 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+          <button
+            type="button"
+            aria-label="Open menu"
+            aria-controls="console-sidebar"
+            aria-expanded={navOpen}
+            onClick={() => setNavOpen(true)}
+            className="console-icon-button grid place-items-center lg:hidden"
+          >
+            <MenuIcon className="size-4" aria-hidden />
+          </button>
 
+          <button
+            type="button"
+            onClick={openSearch}
+            className="console-search hidden w-full max-w-[520px] items-center gap-2 sm:flex"
+          >
+            <Search className="size-4 shrink-0" aria-hidden />
+            <span className="flex-1 truncate text-left text-[13px]">
+              {isAdmin ? 'Search shops, people, pages…' : 'Search products, orders, pages…'}
+            </span>
+            <span className="console-kbd">⌘K</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openSearch}
+            aria-label="Search"
+            className="console-icon-button grid place-items-center sm:hidden"
+          >
+            <Search className="size-4" aria-hidden />
+          </button>
+
+          <div className="ml-auto flex items-center gap-2">
             <div className="relative">
               <button
                 type="button"
+                aria-label="Notifications"
+                aria-expanded={notificationsOpen}
                 onClick={() => {
-                  setHelpOpen((v) => !v);
+                  setNotificationsOpen((open) => !open);
+                  setHelpOpen(false);
                   setProfileOpen(false);
                 }}
-                aria-label="Help"
-                aria-expanded={helpOpen}
-                className="inline-flex items-center gap-2 rounded-lg p-2 text-sm text-foreground hover:bg-muted sm:px-3"
+                className="console-icon-button relative grid place-items-center"
               >
-                <CircleHelp className="size-5" aria-hidden />
-                <span className="hidden sm:inline">Help</span>
+                <Bell className="size-4" aria-hidden />
+
               </button>
-              {helpOpen ? (
-                <Menu onClose={() => setHelpOpen(false)} className="absolute right-0 top-full z-30 mt-1 w-56">
-                  {['Chat with us', 'Help center', "What's new", 'Join meroPasal'].map((item) => (
-                    <MenuItem key={item} onClick={() => setHelpOpen(false)}>
-                      {item}
-                    </MenuItem>
-                  ))}
+              {notificationsOpen ? (
+                <Menu
+                  onClose={() => setNotificationsOpen(false)}
+                  className="absolute right-0 top-full z-40 mt-2 w-80"
+                >
+                  <div className="flex items-center justify-between px-3 py-2.5">
+                    <p className="text-sm font-medium">Notifications</p>
+                    <span className="console-kbd">0 new</span>
+                  </div>
+                  <UiSeparator />
+                  <div className="px-4 py-10 text-center">
+                    <span className="mx-auto grid size-9 place-items-center rounded-full bg-white/[0.04] text-muted-foreground">
+                      <Bell className="size-4" aria-hidden />
+                    </span>
+                    <p className="mt-3 text-sm font-medium">You&apos;re all caught up</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      New orders and stock warnings will appear here.
+                    </p>
+                  </div>
                 </Menu>
               ) : null}
             </div>
 
-            {/* `/shop/reports` has no route yet; the icon led to Not Found. Hidden until it exists. */}
-            {SHOP_REPORTS_ENABLED ? (
-              <Link
-                to="/shop/reports"
-                aria-label="Reports"
-                className="hidden rounded-lg p-2 text-foreground hover:bg-muted sm:inline-flex"
-              >
-                <FileText className="size-5" aria-hidden />
-              </Link>
-            ) : null}
             <button
               type="button"
-              aria-label="Notifications"
-              className="rounded-lg p-2 text-foreground hover:bg-muted"
+              aria-label="Help and keyboard shortcuts"
+              onClick={openSearch}
+              className="console-icon-button hidden place-items-center sm:grid"
             >
-              <Bell className="size-5" aria-hidden />
+              <CircleHelp className="size-4" aria-hidden />
             </button>
-
-            <div className="relative ml-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setProfileOpen((v) => !v);
-                  setHelpOpen(false);
-                }}
-                aria-label="Account menu"
-                aria-expanded={profileOpen}
-                className="rounded-full ring-offset-2 focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Avatar className="size-9 bg-primary text-primary-foreground">
-                  <Store className="size-4" aria-hidden />
-                </Avatar>
-              </button>
-              {profileOpen ? (
-                <Menu onClose={() => setProfileOpen(false)} className="absolute right-0 top-full z-30 mt-1 w-72">
-                  <div className="flex items-center gap-3 px-3 py-3">
-                    <Avatar className="size-10 bg-secondary text-foreground">
-                      <Store className="size-4" aria-hidden />
-                    </Avatar>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">
-                        {user.session.fullName ?? 'Account'}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {user.session.email}
-                      </p>
-                    </div>
-                  </div>
-                  <UiSeparator />
-                  <div className="flex items-center justify-between px-3 py-2.5">
-                    <span className="text-sm">Shop Status</span>
-                    <Switch checked={stats?.verified ?? false} aria-label="Shop status" />
-                  </div>
-                  <MenuItem onClick={() => setProfileOpen(false)}>
-                    <Settings className="size-4" aria-hidden />
-                    Account Settings
-                  </MenuItem>
-                  <UiSeparator />
-                  <MenuItem
-                    danger
-                    onClick={async () => {
-                      setProfileOpen(false);
-                      await auth.logout();
-                      navigate('/login');
-                    }}
-                  >
-                    <span className="flex items-center gap-2">
-                      <span className="grid size-7 place-items-center rounded-md bg-destructive/10 text-destructive">
-                        <LogOut className="size-4" aria-hidden />
-                      </span>
-                      Sign Out
-                    </span>
-                  </MenuItem>
-                </Menu>
-              ) : null}
-            </div>
           </div>
         </header>
 
-        <main id="main" className="min-w-0 flex-1 p-4 sm:p-6">
-          <Outlet />
+        <main id="main" className="console-canvas min-w-0 flex-1 px-4 py-7 sm:px-6 sm:py-8 lg:px-8 lg:py-9">
+          <div className="mx-auto w-full max-w-[1400px]">
+            <Outlet />
+          </div>
         </main>
       </div>
+
+      {/* ------------------------------------------------------------ command palette */}
+      {searchOpen ? (
+        <div
+          className="fixed inset-0 z-[80] flex items-start justify-center bg-black/55 px-4 pt-[12vh] backdrop-blur-sm"
+          role="presentation"
+          onClick={() => setSearchOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search the console"
+            className="w-full max-w-xl overflow-hidden rounded-2xl border border-white/[0.1] bg-[hsl(var(--popover))] shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center gap-2.5 border-b border-white/[0.07] px-4">
+              <Search className="size-4 text-muted-foreground" aria-hidden />
+              <input
+                autoFocus
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    setActiveResult((index) => Math.min(index + 1, Math.max(results.length - 1, 0)));
+                  }
+                  if (event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    setActiveResult((index) => Math.max(index - 1, 0));
+                  }
+                  if (event.key === 'Enter' && results[activeResult]) {
+                    event.preventDefault();
+                    go(results[activeResult].to);
+                  }
+                }}
+                placeholder="Search pages and actions…"
+                aria-label="Search pages and actions"
+                className="h-12 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+              />
+              <span className="console-kbd">ESC</span>
+            </div>
+            <div className="max-h-[320px] overflow-y-auto p-2">
+              {results.length === 0 ? (
+                <p className="px-3 py-8 text-center text-sm text-muted-foreground">
+                  No pages match “{query}”.
+                </p>
+              ) : (
+                results.map((item, index) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={`${item.to}-${item.label}`}
+                      type="button"
+                      onMouseEnter={() => setActiveResult(index)}
+                      onClick={() => go(item.to)}
+                      className={cn(
+                        'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors',
+                        index === activeResult
+                          ? 'bg-white/[0.07] text-foreground'
+                          : 'text-muted-foreground hover:bg-white/[0.04] hover:text-foreground',
+                      )}
+                    >
+                      <Icon className="size-4 shrink-0" aria-hidden />
+                      <span className="flex-1 truncate">{item.label}</span>
+                      <span className="font-mono text-[10px] text-muted-foreground">↵</span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+            <div className="flex items-center gap-4 border-t border-white/[0.07] px-4 py-2.5 text-[11px] text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <span className="console-kbd">↑↓</span> navigate
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="console-kbd">↵</span> open
+              </span>
+              <span className="ml-auto flex items-center gap-1.5">
+                <span className="console-kbd">⌘K</span> toggle
+              </span>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -442,41 +799,37 @@ export function AppShell({ auth }: { auth: AuthAdapter }) {
  * Whether a nav item is the current page.
  *
  * <p>The root item (`/shop`, `/admin`) is a prefix of every other item, so a plain prefix match
- * lit "Dashboard" on every screen alongside the real one. An item is active only when no longer
- * item matches the path more specifically.
+ * lit "Home" on every screen alongside the real one. An item is active only when no longer item
+ * matches the path more specifically.
  */
 function isNavActive(item: NavItem, all: NavItem[], path: string): boolean {
-  const matches = (n: NavItem) => path === n.to || path.startsWith(`${n.to}/`);
+  const matches = (node: NavItem) => path === node.to || path.startsWith(`${node.to}/`);
   if (!matches(item)) return false;
   return !all.some((other) => other.to.length > item.to.length && matches(other));
 }
-
-const SHOP_REPORTS_ENABLED = false;
 
 function NavLink({
   to,
   icon: Icon,
   label,
   active,
+  collapsed,
 }: {
   to: string;
   icon: typeof Gauge;
   label: string;
   active: boolean;
+  collapsed: boolean;
 }) {
   return (
     <Link
       to={to}
       aria-current={active ? 'page' : undefined}
-      className={cn(
-        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors',
-        active
-          ? 'bg-card font-medium text-foreground shadow-sm ring-1 ring-border'
-          : 'text-muted-foreground hover:bg-card hover:text-foreground',
-      )}
+      title={collapsed ? label : undefined}
+      className={cn('console-nav-link', collapsed && 'lg:justify-center lg:px-0')}
     >
-      <Icon className="size-5 shrink-0" aria-hidden />
-      {label}
+      <Icon className="size-4 shrink-0" aria-hidden />
+      <span className={cn('truncate', collapsed && 'lg:hidden')}>{label}</span>
     </Link>
   );
 }
@@ -493,12 +846,12 @@ function Menu({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
     // The toggle button lives outside the panel, so a click on it closes here and the button's own
     // handler would reopen it; ignoring clicks inside the panel's parent avoids that bounce.
-    const onPointer = (e: PointerEvent) => {
+    const onPointer = (event: PointerEvent) => {
       const host = ref.current?.parentElement;
-      if (host && !host.contains(e.target as Node)) onClose();
+      if (host && !host.contains(event.target as Node)) onClose();
     };
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onPointer);
@@ -512,10 +865,7 @@ function Menu({
     <div
       ref={ref}
       role="menu"
-      className={cn(
-        'z-40 min-w-48 overflow-hidden rounded-xl border bg-background p-1 shadow-lg',
-        className,
-      )}
+      className={cn('z-40 overflow-hidden rounded-xl border bg-popover p-1 shadow-xl', className)}
     >
       {children}
     </div>
@@ -537,7 +887,7 @@ function MenuItem({
       role="menuitem"
       onClick={onClick}
       className={cn(
-        'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted',
+        'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-white/[0.06]',
         danger && 'text-destructive',
       )}
     >
@@ -545,45 +895,6 @@ function MenuItem({
     </button>
   );
 }
-
-/**
- * The H1 in the top bar.
- *
- * <p>Matches the longest route prefix rather than the first one that fits. `/shop` matches both
- * "Dashboard" and the `/shop/orders` prefix, so a naive `find` always returns Dashboard and every
- * page in the console is titled "Dashboard" — which is how this was caught: the orders and
- * products screens rendered correctly but both said "Dashboard".
- */
-function PageTitle({ pathname }: { pathname: string }) {
-  // The most specific title wins. `/shop/products` would otherwise label the new-product form
-  // "Products", which is a different screen with a different job.
-  const specific = ROUTE_TITLES.find((r) => pathname === r.path || pathname.startsWith(r.path));
-  const item = [...SHOP_NAV, ...ADMIN_NAV]
-    .filter((n) => pathname === n.to || pathname.startsWith(`${n.to}/`))
-    .sort((a, b) => b.to.length - a.to.length)[0];
-
-  return (
-    <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl" data-testid="page-title">
-      {specific?.label ?? item?.label ?? 'Dashboard'}
-    </h1>
-  );
-}
-
-/** Titles for routes a nav item cannot describe on its own. */
-const ROUTE_TITLES: Array<{ path: string; label: string }> = [
-  { path: '/shop/products/new', label: 'Add Product' },
-  { path: '/shop/discounts', label: 'Discounts' },
-  { path: '/shop/media', label: 'Media Library' },
-  { path: '/shop/audience', label: 'Audience' },
-  { path: '/shop/returns', label: 'Returns' },
-  { path: '/shop/billing', label: 'Plan & billing' },
-  { path: '/admin/wallet', label: 'Wallet approvals' },
-  { path: '/admin/revenue', label: 'Revenue' },
-  { path: '/admin/plans', label: 'Plans' },
-  { path: '/admin/audit', label: 'Audit log' },
-  { path: '/admin/explorer', label: 'Data explorer' },
-  { path: '/admin/support', label: 'Support' },
-];
 
 // -------------------------------------------------------------------------- nav
 
@@ -593,30 +904,57 @@ interface NavItem {
   icon: typeof Gauge;
 }
 
-const SHOP_NAV: NavItem[] = [
-  { to: '/shop', label: 'Dashboard', icon: Gauge },
-  { to: '/shop/orders', label: 'Orders', icon: ShoppingBag },
-  { to: '/shop/products', label: 'Products', icon: LayoutGrid },
-  { to: '/shop/audience', label: 'Audience', icon: Users },
-  { to: '/shop/returns', label: 'Returns', icon: PackageX },
-  { to: '/shop/discounts', label: 'Discounts', icon: Percent },
-  { to: '/shop/media', label: 'Media', icon: Image },
-  { to: '/shop/theme', label: 'Appearance', icon: Sparkles },
-  { to: '/shop/billing', label: 'Plan & billing', icon: CreditCard },
-  { to: '/shop/settings', label: 'Settings', icon: Settings },
+interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+const SHOP_GROUPS: NavGroup[] = [
+  {
+    label: 'Shop',
+    items: [
+      { to: '/shop', label: 'Home', icon: Gauge },
+      { to: '/shop/orders', label: 'Orders', icon: ShoppingBag },
+      { to: '/shop/products', label: 'Products', icon: LayoutGrid },
+      { to: '/shop/audience', label: 'Audience', icon: Users },
+      { to: '/shop/returns', label: 'Returns', icon: PackageX },
+    ],
+  },
+  {
+    label: 'Grow',
+    items: [
+      { to: '/shop/discounts', label: 'Discounts', icon: Percent },
+      { to: '/shop/media', label: 'Media', icon: Image },
+      { to: '/shop/theme', label: 'Appearance', icon: Sparkles },
+      { to: '/shop/billing', label: 'Plan & billing', icon: CreditCard },
+    ],
+  },
 ];
 
-// Ordered by how often an operator reaches for each one, not alphabetically: the dashboard and the
-// queues come first, and the tools an administrator opens when something has gone wrong come last.
-const ADMIN_NAV: NavItem[] = [
-  { to: '/admin', label: 'Dashboard', icon: Gauge },
-  { to: '/admin/wallet', label: 'Wallet approvals', icon: Landmark },
-  { to: '/admin/shops', label: 'Shops', icon: Store },
-  { to: '/admin/users', label: 'People', icon: Users },
-  { to: '/admin/revenue', label: 'Revenue', icon: TrendingUp },
-  { to: '/admin/reports', label: 'Reports', icon: LayoutGrid },
-  { to: '/admin/plans', label: 'Plans', icon: CreditCard },
-  { to: '/admin/support', label: 'Support', icon: LifeBuoy },
-  { to: '/admin/audit', label: 'Audit log', icon: ScrollText },
-  { to: '/admin/explorer', label: 'Data explorer', icon: Terminal },
+const ADMIN_GROUPS: NavGroup[] = [
+  {
+    label: 'Platform',
+    items: [
+      { to: '/admin', label: 'Overview', icon: Gauge },
+      { to: '/admin/wallet', label: 'Wallet approvals', icon: Landmark },
+      { to: '/admin/shops', label: 'Shops', icon: Store },
+      { to: '/admin/users', label: 'People', icon: Users },
+    ],
+  },
+  {
+    label: 'Insights',
+    items: [
+      { to: '/admin/revenue', label: 'Revenue', icon: TrendingUp },
+      { to: '/admin/reports', label: 'Reports', icon: LayoutGrid },
+      { to: '/admin/plans', label: 'Plans', icon: CreditCard },
+    ],
+  },
+  {
+    label: 'Operations',
+    items: [
+      { to: '/admin/support', label: 'Support', icon: LifeBuoy },
+      { to: '/admin/audit', label: 'Audit log', icon: ScrollText },
+      { to: '/admin/explorer', label: 'Data explorer', icon: Terminal },
+    ],
+  },
 ];

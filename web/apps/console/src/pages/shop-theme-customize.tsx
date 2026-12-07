@@ -315,9 +315,9 @@ export function ShopThemeCustomize({ auth }: { auth: AuthAdapter }) {
         </ul>
       ) : null}
 
-      <div className="grid gap-5 lg:grid-cols-[188px_minmax(0,1fr)_352px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[188px_minmax(0,1fr)_352px]">
         {/* ------------------------------------------------------------- rail */}
-        <Card className="h-fit lg:sticky lg:top-4">
+        <Card className="h-fit min-w-0 lg:sticky lg:top-4">
           <CardContent className="p-2">
             <p className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
               Theme
@@ -325,7 +325,7 @@ export function ShopThemeCustomize({ auth }: { auth: AuthAdapter }) {
             <p className="truncate px-3 pb-2 text-sm font-semibold">{activeTheme?.name ?? '—'}</p>
             <nav
               aria-label="Customiser sections"
-              className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible"
+              className="grid grid-cols-2 gap-1 lg:flex lg:flex-col"
             >
               {TABS.map((item) => {
                 const Icon = item.icon;
@@ -337,19 +337,22 @@ export function ShopThemeCustomize({ auth }: { auth: AuthAdapter }) {
                     aria-current={current ? 'page' : undefined}
                     onClick={() => setTab(item.key)}
                     className={cn(
-                      'flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors',
+                      'flex min-w-0 items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors',
                       current
-                        ? 'bg-primary text-primary-foreground'
-                        : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+                        ? 'bg-white/[0.08] font-medium text-foreground shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]'
+                        : 'text-muted-foreground hover:bg-white/[0.04] hover:text-foreground',
                     )}
                   >
-                    <Icon className="size-4 shrink-0" aria-hidden />
+                    <Icon
+                      className={cn('size-4 shrink-0', current && 'text-primary')}
+                      aria-hidden
+                    />
                     <span className="truncate">{item.label}</span>
                     {item.key === 'sections' ? (
                       <span
                         className={cn(
                           'ml-auto text-xs',
-                          current ? 'text-primary-foreground/70' : 'text-muted-foreground',
+                          current ? 'text-muted-foreground' : 'text-muted-foreground/70',
                         )}
                       >
                         {draft.sections.length}
@@ -363,7 +366,7 @@ export function ShopThemeCustomize({ auth }: { auth: AuthAdapter }) {
         </Card>
 
         {/* ---------------------------------------------------------- preview */}
-        <Card className="h-fit overflow-hidden lg:sticky lg:top-4">
+        <Card className="h-fit min-w-0 overflow-hidden lg:sticky lg:top-4">
           <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 py-3">
             <CardTitle className="text-sm">Live preview</CardTitle>
             <span className="text-[11px] text-muted-foreground">Scaled desktop view</span>
@@ -378,7 +381,7 @@ export function ShopThemeCustomize({ auth }: { auth: AuthAdapter }) {
                 config={draft}
                 data={previewData}
                 mode="full"
-                className="max-h-[70vh] overflow-y-auto rounded-xl border border-border bg-white"
+                className="max-h-[70vh] overflow-x-hidden overflow-y-auto rounded-xl border border-border bg-white"
               />
             ) : (
               // A preview with no data is a preview of nothing: every commerce section renders its

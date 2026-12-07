@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { homeRouteFor, resolveConsoleUser, type AuthAdapter } from '@store-app/auth';
+import { Store } from 'lucide-react';
+
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@store-app/ui';
 
 export function LoginPage({ auth }: { auth: AuthAdapter }) {
@@ -56,49 +58,70 @@ export function LoginPage({ auth }: { auth: AuthAdapter }) {
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Sign in to the console</CardTitle>
-          <CardDescription>
-            Shop owners and platform admins sign in here. Customers use the storefront instead.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {error && (
-            <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
-              {error}
-            </p>
-          )}
-          <Button className="w-full" onClick={signIn} disabled={busy}>
-            {busy ? 'Redirecting…' : 'Continue with Keycloak'}
-          </Button>
-          <p className="text-xs text-muted-foreground">
-            Signs you in to the <code>ops</code> realm, which issues the SHOP and ADMIN roles.
-          </p>
-
-          {/* Registration lives in Keycloak, not here. Going through the adapter rather than a
-              hand-built link is what makes it work: the realm requires PKCE, so Keycloak refuses
-              a URL with no code_challenge and bounces straight back here with an error instead of
-              showing a form. `auth.register()` mints the challenge and keeps the verifier for the
-              token exchange. Linking Keycloak's own form rather than reimplementing it keeps
-              password policy and email verification in one place instead of two. */}
-          <div className="border-t pt-4">
-            <Button
-              variant="link"
-              className="h-auto p-0"
-              onClick={() => void startRegistration()}
-              disabled={busy}
-            >
-              Start a new shop
-            </Button>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Creates an account in the <code>ops</code> realm. You will be asked for your shop name
-              and what kind of shop it is next.
+    <div className="console-shell console-canvas flex min-h-dvh items-center justify-center px-4 py-12">
+      <div className="w-full max-w-[430px]">
+        <div className="mb-6 flex items-center gap-3">
+          <span className="console-brand-mark grid size-10 shrink-0 place-items-center rounded-[12px] text-white">
+            <Store className="size-5" aria-hidden />
+          </span>
+          <div>
+            <p className="font-heading text-lg font-semibold tracking-tight">store.app</p>
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+              Operator console
             </p>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+
+        <Card>
+          <CardHeader className="gap-1.5">
+            <CardTitle className="text-[22px]">Welcome back</CardTitle>
+            <CardDescription>Sign in to manage your shop, orders and storefront.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+              >
+                {error}
+              </p>
+            )}
+
+            <Button className="h-11 w-full" onClick={signIn} disabled={busy}>
+              {busy ? 'Redirecting…' : 'Continue with Keycloak'}
+            </Button>
+            <p className="text-center text-[11px] text-muted-foreground">
+              You will sign in to the <code className="console-numeric">ops</code> realm, which
+              issues the SHOP and ADMIN roles.
+            </p>
+
+            <div className="space-y-2 border-t pt-4">
+              <p className="text-sm font-medium">New to store.app?</p>
+              <p className="text-xs text-muted-foreground">
+                Open your shop in a few minutes. You will be asked for its name and what you sell.
+              </p>
+              {/* Registration lives in Keycloak, not here. Going through the adapter rather than a
+                  hand-built link is what makes it work: the realm requires PKCE, so Keycloak refuses
+                  a URL with no code_challenge and bounces straight back here with an error instead
+                  of showing a form. `auth.register()` mints the challenge and keeps the verifier
+                  for the token exchange. Linking Keycloak's own form rather than reimplementing it
+                  keeps password policy and email verification in one place instead of two. */}
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => void startRegistration()}
+                disabled={busy}
+              >
+                Start a new shop
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <p className="mt-5 text-center text-[11px] leading-relaxed text-muted-foreground">
+          Customers use the storefront. This console is for shop owners and platform operators.
+        </p>
+      </div>
     </div>
   );
 }

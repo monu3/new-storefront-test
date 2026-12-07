@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/page-header';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, PackageX, RotateCcw, X } from 'lucide-react';
@@ -210,14 +211,11 @@ export function ShopReturns({ auth }: { auth: AuthAdapter }) {
   const openRow = data?.content.find((row) => row.id === open);
 
   return (
-    <div className="space-y-4">
-      <header>
-        <h1 className="text-2xl font-semibold">Returns</h1>
-        <p className="text-muted-foreground">
-          Approving records a decision. Refunding debits your wallet and credits commission back in
-          proportion to what came back.
-        </p>
-      </header>
+    <div className="space-y-6">
+      <PageHeader
+        title="Returns"
+        description="Approving records a decision. Refunding debits your wallet and credits commission back in proportion to what came back."
+      />
 
       {(approve.error || reject.error || refund.error) && (
         <p
@@ -430,12 +428,12 @@ function money(minor: number): string {
 function StatusBadge({ status }: { status: string }) {
   const className =
     status === 'REFUNDED'
-      ? 'bg-emerald-100 text-emerald-800'
+      ? 'bg-success/10 text-success ring-1 ring-inset ring-success/20'
       : status === 'REJECTED'
-        ? 'bg-muted text-muted-foreground'
+        ? 'bg-white/[0.04] text-muted-foreground ring-1 ring-inset ring-white/10'
         : status === 'APPROVED'
-          ? 'bg-amber-100 text-foreground'
-          : 'bg-secondary text-blue-800';
+          ? 'bg-warning/10 text-warning ring-1 ring-inset ring-warning/20'
+          : 'bg-primary/10 text-primary ring-1 ring-inset ring-primary/20';
 
   return (
     <Badge variant="secondary" className={cn(className)}>

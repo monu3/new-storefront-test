@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import { useCart } from '@store-app/state';
-import { ProductPlaceholder, SafeImage } from '@store-app/theme-engine';
+import { ProductLightbox, ProductPlaceholder, SafeImage } from '@store-app/theme-engine';
 
 import { rupees } from '@/lib/storefront';
 import type { ProductDetail } from '@/lib/storefront';
@@ -59,7 +59,13 @@ export function ProductView({ product }: { product: ProductDetail }) {
     new Set([selected?.imageUrl, product.imageUrl, ...product.images].filter((u): u is string => Boolean(u))),
   );
   const [imageIndex, setImageIndex] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const hero = gallery[Math.min(imageIndex, gallery.length - 1)];
+
+  const lightboxImages = gallery.map((src) => ({
+    src,
+    alt: product.name,
+  }));
 
   const price = selected?.price ?? product.price;
   const compareAt = selected?.compareAt ?? product.compareAt ?? null;
@@ -91,7 +97,15 @@ export function ProductView({ product }: { product: ProductDetail }) {
       <div className="grid gap-8 md:grid-cols-2 lg:gap-12">
         {/* ------------------------------------------------------------ gallery */}
         <div className="space-y-3">
-          <div className="aspect-square overflow-hidden rounded-[var(--radius,0.75rem)] border border-border bg-muted">
+          <div className="aspect-square overflow-hidden rounded-[var(--radius,0.75rem)] border border-border bg-muted cursor-pointer hover:ring-2 hover:ring-ring transition-colors">
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(true)}
+              aria-label={`View ${product.name} larger`}
+              className="absolute inset-0 p-1 opacity-0 hover:opacity-100 transition-opacity"
+            >
+              <span className="sr-only">Open image lightbox</span>
+            </button>
             <SafeImage
               key={hero ?? 'none'}
               src={hero}
@@ -280,6 +294,14 @@ export function ProductView({ product }: { product: ProductDetail }) {
             ))}
           </ul>
         </section>
+      ) : null}
+
+      {lightboxOpen && hero ? (
+        <ProductLightbox
+          images={lightboxImages}
+          initialIndex={imageIndex}
+          onClose={() => setLightboxOpen(false)}
+        />
       ) : null}
     </main>
   );

@@ -77,7 +77,7 @@ export function DataTable<T>({
   const id = useId();
 
   return (
-    <div className={cn('rounded-xl border bg-card', className)} data-testid={testId}>
+    <div data-slot="data-table" className={cn('rounded-xl border bg-card', className)} data-testid={testId}>
       {toolbar}
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-sm">
@@ -175,7 +175,7 @@ export function Pagination({
   const atEnd = page >= Math.max(totalPages - 1, 0);
 
   return (
-    <div className="flex items-center gap-3" data-testid="pagination">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="pagination">
       {onPageSizeChange && pageSizes.length > 1 ? (
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <span className="sr-only">Rows per page</span>

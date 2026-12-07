@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/page-header';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -160,12 +161,10 @@ export function ShopSubscription({ auth }: { auth: AuthAdapter }) {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Plan &amp; billing</h1>
-        <p className="text-muted-foreground">
-          What your shop can do, what it costs, and what the platform takes.
-        </p>
-      </header>
+      <PageHeader
+        title="Plan & billing"
+        description="What your shop can do, what it costs, and what the platform takes."
+      />
 
       {error ? (
         <div
@@ -292,8 +291,8 @@ function CurrentPlanCard({
               >
                 <X className="mr-1.5 size-4" aria-hidden />
                 {current.willNotRenew
-                  ? 'Already not renewing'
-                  : `Keep my plan until ${formatDateTime(current.expiresAt)}`}
+                  ? 'Auto-renewal cancelled'
+                  : 'Cancel auto-renewal'}
               </Button>
             </div>
           </>

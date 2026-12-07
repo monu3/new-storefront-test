@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/page-header';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Search, Users } from 'lucide-react';
@@ -200,19 +201,17 @@ export function ShopAudience({ auth }: { auth: AuthAdapter }) {
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">Audience</h2>
-          <p className="text-sm text-muted-foreground">
-            Customers of this shop only. Notes you add here are private to you.
-          </p>
-        </div>
-        <Button variant="outline" onClick={() => void exportCsv(auth, sort, setExportNote)}>
-          <Download className="mr-1.5 size-4" aria-hidden />
-          Export CSV
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Audience"
+        description="Customers of this shop only. Notes you add here are private to you."
+        actions={
+          <Button variant="outline" onClick={() => void exportCsv(auth, sort, setExportNote)}>
+            <Download className="size-4" aria-hidden />
+            Export CSV
+          </Button>
+        }
+      />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Customers" value={summary.data?.customers} />

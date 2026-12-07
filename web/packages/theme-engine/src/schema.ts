@@ -170,6 +170,31 @@ export const navItemSchema = z.object({
 });
 
 /**
+ * An extra page — About, Contact, Delivery — laid out from the same sections as the home page.
+ *
+ * <p>A template used to be one page. A shop that wanted to say who it is or where to find it had
+ * nowhere to put it except the bottom of the home page. Pages share the home page's header,
+ * announcement bar and footer (the renderer takes those from the home sections), so a page only
+ * holds its own content and the chrome cannot drift between pages.
+ *
+ * <p>The slug is the URL segment, `/s/<shop>/pages/<slug>`, and follows the asset-handle rule the
+ * server enforces: lowercase letters, digits and dashes.
+ */
+export const PAGE_SLUG = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+export const pageSchema = z.object({
+  slug: z.string().regex(PAGE_SLUG, 'Page addresses use lowercase letters, digits and dashes'),
+  title: z.string().trim().min(1).max(60),
+  sections: z.array(sectionSchema).default([]),
+  hidden: z.boolean().optional(),
+});
+
+export type ThemePage = z.infer<typeof pageSchema>;
+
+/** The most pages a theme may carry. Matches `ThemeValidator.MAX_PAGES`. */
+export const MAX_PAGES = 10;
+
+/**
  * The whole document.
  *
  * <p>Section ids are checked for uniqueness here as well as on the server. A duplicate id makes
@@ -182,6 +207,7 @@ export const themeConfigSchema = z
     tokens: themeTokensSchema.default({}),
     layout: themeLayoutSchema.default({}),
     sections: z.array(sectionSchema).default([]),
+    pages: z.array(pageSchema).max(MAX_PAGES).default([]),
   nav: z.object({ menu: z.array(navItemSchema).default([]) }).default({ menu: [] }),
   footer: z
     .object({
@@ -193,12 +219,21 @@ export const themeConfigSchema = z
       .default({}),
   })
   .refine(
-    (t) => new Set(t.sections.map((s) => s.id)).size === t.sections.length,
+    (t) => {
+      // Unique across every page, not per page: the editor selects a section by id alone, and a
+      // section duplicated onto another page must not be edited in both places at once.
+      const ids = [...t.sections, ...t.pages.flatMap((p) => p.sections)].map((s) => s.id);
+      return new Set(ids).size === ids.length;
+    },
     {
       message: 'Two sections share an id. Ids must be unique — the editor uses them to select a section.',
       path: ['sections'],
     },
-  );
+  )
+  .refine((t) => new Set(t.pages.map((p) => p.slug)).size === t.pages.length, {
+    message: 'Two pages share an address. Each page needs its own.',
+    path: ['pages'],
+  });
 
 export type ThemeConfig = z.infer<typeof themeConfigSchema>;
 
@@ -253,6 +288,7 @@ function emptyTheme(): ThemeConfig {
     tokens: {},
     layout: themeLayoutSchema.parse({}),
     sections: [],
+    pages: [],
     nav: { menu: [] },
     footer: {},
   };

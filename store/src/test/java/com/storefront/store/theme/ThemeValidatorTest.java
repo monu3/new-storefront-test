@@ -355,4 +355,65 @@ class ThemeValidatorTest {
 			assertThat(ThemeValidator.isValidHandle(null)).isFalse();
 		}
 	}
+
+	@Nested
+	@DisplayName("pages")
+	class Pages {
+
+		private String withPages(String pages) {
+			return """
+					{
+					  "schemaVersion": 1,
+					  "sections": [ { "id": "home-hero", "type": "hero", "props": {} } ],
+					  "pages": %s
+					}
+					""".formatted(pages);
+		}
+
+		@Test
+		@DisplayName("a well-formed page is accepted")
+		void accepted() {
+			assertThatCode(() -> validator.validateAndNormalise(withPages("""
+					[ { "slug": "about", "title": "About us",
+					    "sections": [ { "id": "about-text", "type": "rich-text", "props": {} } ] } ]
+					"""))).doesNotThrowAnyException();
+		}
+
+		@Test
+		@DisplayName("a bad slug, a missing title and a duplicate slug are each reported")
+		void badShape() {
+			List<String> issues = issuesOf(withPages("""
+					[ { "slug": "About Us", "title": "About" },
+					  { "slug": "contact", "title": "" },
+					  { "slug": "contact", "title": "Contact" } ]
+					"""));
+			assertThat(issues).anyMatch(i -> i.startsWith("pages[0].slug"));
+			assertThat(issues).anyMatch(i -> i.startsWith("pages[1].title"));
+			assertThat(issues).anyMatch(i -> i.startsWith("pages[2].slug") && i.contains("more than one"));
+		}
+
+		@Test
+		@DisplayName("page sections follow the section rules, with ids unique across pages")
+		void sectionRules() {
+			List<String> issues = issuesOf(withPages("""
+					[ { "slug": "about", "title": "About",
+					    "sections": [ { "id": "home-hero", "type": "hero" },
+					                  { "id": "x", "type": "not-a-section" } ] } ]
+					"""));
+			assertThat(issues).anyMatch(i -> i.startsWith("pages[0].sections[0].id") && i.contains("more than one"));
+			assertThat(issues).anyMatch(i -> i.startsWith("pages[0].sections[1].type"));
+		}
+
+		@Test
+		@DisplayName("more than the page limit is refused")
+		void limit() {
+			StringBuilder pages = new StringBuilder("[");
+			for (int i = 0; i <= ThemeValidator.MAX_PAGES; i++) {
+				if (i > 0) pages.append(',');
+				pages.append("{ \"slug\": \"p").append(i).append("\", \"title\": \"Page\" }");
+			}
+			pages.append(']');
+			assertThat(issuesOf(withPages(pages.toString()))).anyMatch(i -> i.startsWith("pages:"));
+		}
+	}
 }

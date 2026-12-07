@@ -6517,3 +6517,140 @@ The two stale General Storefront drafts and the Default draft were left in place
 - **No per-template full-page preview** before installing, still: the card is the preview.
 - **The console still has no phone layout**, recorded in AM and unchanged here.
 - Pages / Menus / Blog remain absent.
+
+## Appendix AP — Stage 1: the console in ShopFast's language (7 Dec 2026)
+
+The console was a competent light-dashboard kit wearing the coffee palette. ShopFast's console is
+a different product language: a near-black violet canvas, a quiet rail, one accent, dense type and
+almost no chrome. Stage 1 re-skins **the console only** — shell, dashboard, products, orders,
+settings, appearance and admin — and leaves the storefront and the full customiser redesign for a
+later stage.
+
+### The tokens
+
+The shared coffee palette is untouched: the customer portal and every storefront still resolve it.
+The console's `html.dark` block now carries the control-room palette, and everything downstream
+inherits it through the existing `hsl(var(--token))` bridge.
+
+| Role | Value | Used for |
+|---|---|---|
+| canvas | `233 22% 7%` | the page behind cards |
+| frame | `240 15% 10%` | rail, top bar |
+| card | `240 16% 11%` | cards, table surface |
+| popover | `240 15% 14%` | menus, dialogs |
+| accent | `250 100% 66%` | primary actions, active rail marker |
+| text | `240 22% 95%` | headings and body |
+| muted | `240 9% 66%` | secondary copy |
+| border | `240 8% 18%` | hairlines |
+
+Type is **Schibsted Grotesk** for headings, **Onest** for body and **JetBrains Mono** for anything
+an operator might copy — slugs, order numbers, SKUs, code. All three are self-hosted via
+`@fontsource-variable`, so the console renders the same without a network font request. Geometry:
+14px cards, 10px inputs, pill buttons, 24px page gutters, 248px rail that collapses to 72px and is
+remembered at `store.console.rail`.
+
+The canvas is a 24px grid with a single violet bloom at the top. It is deliberately faint: a
+background that competes with the data has failed at being a background.
+
+### The shell
+
+- **Rail** — store switcher (name, slug, live dot), grouped `SHOP` and `GROW`, `Settings` pinned
+  to the bottom with help and account, and one upgrade card. Admin gets `Platform`, `Insights`
+  and `Operations` instead, and no store settings link.
+- **Top bar** — a floating search field (⌘K/Ctrl+K), notifications and help, and only the
+  hamburger, search and bell on a phone. The old duplicated "Visit store" button is gone; the rail
+  already owns it.
+- **Command palette** — filters the grouped pages, supports arrow keys and Enter, and closes on
+  navigation. The admin placeholder says *shops, people, pages*; the shop one says *products,
+  orders, pages*.
+- **Mobile** — below `lg` the rail becomes an overlay drawer with full labels; picking a link
+  closes it so the destination is visible. The CSS deliberately wins over Tailwind's `hidden`
+  utilities here, the failure that previously left two navigations on screen.
+- **Account menu** — “Shop status” is now a read-only **Verified/Unverified** badge. It used to be
+  a `Switch`, which read as a setting the owner could change; verification is a platform decision.
+
+`PageHeader` is shared across dashboard, products, orders, settings, appearance, audience,
+discounts, media, returns, billing and admin overview, so the title, description and actions line
+up instead of each page inventing a header.
+
+### The pages
+
+- **Dashboard** — greeting and date, `Visit store`/`Add product`, KPI row, revenue chart, low
+  stock and traffic. The setup card derives four honest steps (shop, product, publish, first
+  order) and disappears when the shop has done them.
+- **Products / Orders** — filter tabs, dark tables, semantic order-status pills, monospace order
+  numbers and SKUs, and a focused search/sort row. Status colour is never the only signal: every
+  pill carries its word.
+- **Settings** — grouped `Store` and `Operations` navigation outside the card; each panel still
+  saves on its own.
+- **Appearance** — the live theme gets a violet-tinted strip and a filled `Customize`; drafts get
+  `Edit draft` and `Remove` with a two-click confirm. The old inverted light strip belonged to the
+  light palette and read as a different surface in the dark one.
+- **Customiser** — the section tabs wrap into a two-column grid on a phone instead of hiding
+  behind a native horizontal scrollbar; the preview and inspector stack in one column. The phone
+  overflow went from **242px to 0px**.
+- **Admin** — grouped platform navigation, a clean reporting window (“Last 30 days · as of …”
+  instead of a raw ISO timestamp), dark status badges in shops/people/support, and subtle
+  segmented tabs in wallet approvals.
+- **Login** — brand lockup, grid canvas, a welcome card, a full-width Keycloak action and a
+  separate “Start a new shop” path. The old page was a single unlabelled card on black.
+
+### Two accessibility repairs the gate found
+
+`check-contrast` caught the **Accepted** order pill at **3.63:1** — `text-primary` on a 10% primary
+tint. Primary is the *button* colour: it holds white label text at button weight (4.9:1) but is too
+dark for 12px text on the canvas. Links and accent labels now use a lighter step of the same hue
+(`hsl(241 100% 84%)`, ~8:1 on the card) through `a.text-primary` and `.console-accent-text`.
+Primary itself was darkened from 68% to 66% so white button labels clear 4.5:1.
+
+A solid destructive button also needed a deliberate colour: `--destructive` remains the light red
+for inline text and icons, while filled destructive actions paint a deep red gradient with white
+text.
+
+### The low-stock card no longer lies
+
+The dashboard's low-stock query treated a non-OK response as `[]`, which renders exactly like a
+healthy shop: “Everything is above its warning level.” It now throws, shows “Stock levels are
+temporarily unavailable”, and offers a refresh. The 1,001-row response is cached for five minutes
+with a single retry, so navigating back to the dashboard does not refetch it. The loading state is
+three short skeleton rows rather than one large block.
+
+### Verification
+
+```
+workspace typecheck  10/10 packages
+check-ui             ALL PAGES OK
+check-contrast       CONTRAST OK (dashboard, products, orders, landing, shops, search)
+check-appearance     APPEARANCE OK (13 templates, 4 installed, no console errors)
+phone overflow       gallery 0px, customiser 0px (was 242px); orders 0px after the table
+                     footer was allowed to wrap and the tab scrollbar was hidden
+lint                 unavailable in this workspace: console has no `eslint` binary installed and
+                     the customer's `next lint` exits non-zero. Not caused by this appendix.
+backend              not re-run; this appendix changes no Java.
+```
+
+`check-appearance` was updated for the product copy: the gallery heading is **Appearance** (was
+*Themes*) and the sidebar link is **Visit store** (was *Visit your shop*). The checks were changed
+to match the shipped UI, not the reverse.
+
+Visual passes were taken at 1920×936 and 390×844 across dashboard, products, orders, settings,
+appearance, customiser, media, returns, billing, audience, discounts, admin overview, shops,
+people, revenue and wallet.
+
+### Out of scope, restored
+
+An uncommitted mobile shop-header drawer was removed rather than shipped: it rendered a `<nav>`
+inside the logo `<a>` (a React nesting error on every appearance preview) and its menu button had
+no behaviour. `sections.tsx` is back to the committed header; the storefront mobile pass is part
+of the later stage.
+
+### What is not done
+
+- The **storefront** and the **full customiser** redesign are deferred. Stage 1 is the operator
+  surface.
+- Low stock still returns all 1,001 rows for six visible; a server-side limit/cursor is the real
+  fix.
+- The console login is a single centred card; there is no split marketing panel on wide screens.
+- Lint is not runnable in this workspace (above).
+- Standing backlog unchanged: campaign effects in quotes, tax reports, pickup at checkout,
+  per-template full-page preview, Pages / Menus / Blog.

@@ -4,12 +4,12 @@ import { cn } from '@store-app/ui';
  *  green is done, red has gone wrong. Each status gets its own hue so the board reads at a glance. */
 export function StatusBadge({ status, className }: { status: string; className?: string }) {
   const styles: Record<string, { pill: string; dot: string; label: string }> = {
-    PENDING: { pill: 'bg-amber-50 text-amber-800 ring-amber-200', dot: 'bg-amber-500', label: 'Pending' },
-    ACCEPTED: { pill: 'bg-sky-50 text-sky-800 ring-sky-200', dot: 'bg-sky-500', label: 'Accepted' },
-    PROCESSING: { pill: 'bg-indigo-50 text-indigo-800 ring-indigo-200', dot: 'bg-indigo-500', label: 'Processing' },
-    SHIPPED: { pill: 'bg-violet-50 text-violet-800 ring-violet-200', dot: 'bg-violet-500', label: 'Shipped' },
-    DELIVERED: { pill: 'bg-emerald-50 text-emerald-800 ring-emerald-200', dot: 'bg-emerald-500', label: 'Delivered' },
-    CANCELLED: { pill: 'bg-red-50 text-red-700 ring-red-200', dot: 'bg-red-500', label: 'Cancelled' },
+    PENDING: { pill: 'bg-warning/10 text-warning ring-warning/20', dot: 'bg-warning', label: 'Pending' },
+    ACCEPTED: { pill: 'console-accent-text bg-primary/10 ring-primary/20', dot: 'bg-primary', label: 'Accepted' },
+    PROCESSING: { pill: 'bg-indigo-400/10 text-indigo-300 ring-indigo-400/20', dot: 'bg-indigo-400', label: 'Processing' },
+    SHIPPED: { pill: 'bg-violet-400/10 text-violet-300 ring-violet-400/20', dot: 'bg-violet-400', label: 'Shipped' },
+    DELIVERED: { pill: 'bg-success/10 text-success ring-success/20', dot: 'bg-success', label: 'Delivered' },
+    CANCELLED: { pill: 'bg-destructive/10 text-destructive ring-destructive/20', dot: 'bg-destructive', label: 'Cancelled' },
   };
   const style = styles[status];
   return (

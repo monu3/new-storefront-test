@@ -37,6 +37,7 @@ import {
 } from '@store-app/ui';
 import { cn } from '@store-app/ui';
 
+import { PageHeader } from '../components/page-header';
 import { minorToInput, readProblem, rupeesToPaisa } from '../lib/format';
 
 /**
@@ -70,51 +71,59 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]['key'];
 
+const TAB_GROUPS: Array<{ label: string; keys: TabKey[] }> = [
+  { label: 'Store', keys: ['general', 'address', 'social'] },
+  { label: 'Operations', keys: ['checkout', 'notifications', 'orderNumber', 'invoice', 'payments'] },
+];
+
 export function ShopSettingsPage({ auth }: { auth: AuthAdapter }) {
   const [tab, setTab] = useState<TabKey>('general');
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold">Shop Settings</h2>
-        <p className="text-sm text-muted-foreground">
-          Everything about how your shop presents itself and takes orders. Each tab saves on its
-          own.
-        </p>
-      </div>
+    <div className="space-y-7">
+      <PageHeader
+        title="Settings"
+        description="Everything about how your shop presents itself, takes orders and talks to customers. Each section saves on its own."
+      />
 
-      <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
         {/* ------------------------------------------------------------- tabs */}
-        <Card className="h-fit">
-          <CardContent className="p-2">
-            <nav aria-label="Settings sections">
+        <nav aria-label="Settings sections" className="h-fit lg:sticky lg:top-24">
+          {TAB_GROUPS.map((group) => (
+            <div key={group.label} className="mb-5">
+              <p className="console-nav-label px-2.5 pb-1.5">{group.label}</p>
               <ul className="space-y-0.5">
-                {TABS.map((t) => {
-                  const Icon = t.icon;
-                  const active = tab === t.key;
+                {group.keys.map((key) => {
+                  const item = TABS.find((candidate) => candidate.key === key);
+                  if (!item) return null;
+                  const Icon = item.icon;
+                  const active = tab === item.key;
                   return (
-                    <li key={t.key}>
+                    <li key={item.key}>
                       <button
                         type="button"
-                        onClick={() => setTab(t.key)}
+                        onClick={() => setTab(item.key)}
                         aria-current={active ? 'page' : undefined}
                         className={cn(
-                          'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors',
+                          'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors',
                           active
-                            ? 'bg-primary font-medium text-primary-foreground'
-                            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                            ? 'bg-white/[0.08] font-medium text-foreground shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]'
+                            : 'text-muted-foreground hover:bg-white/[0.04] hover:text-foreground',
                         )}
                       >
-                        <Icon className="size-4 shrink-0" aria-hidden />
-                        <span className="truncate">{t.label}</span>
+                        <Icon
+                          className={cn('size-4 shrink-0', active && 'text-primary')}
+                          aria-hidden
+                        />
+                        <span className="truncate">{item.label}</span>
                       </button>
                     </li>
                   );
                 })}
               </ul>
-            </nav>
-          </CardContent>
-        </Card>
+            </div>
+          ))}
+        </nav>
 
         {/* ------------------------------------------------------------- panel */}
         <div className="space-y-4">

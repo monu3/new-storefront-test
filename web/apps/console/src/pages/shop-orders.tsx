@@ -28,6 +28,7 @@ import {
 } from '@store-app/ui';
 import type { BulkTransitionResult } from '@store-app/api-client';
 import { cn } from '@store-app/ui';
+import { PageHeader } from '../components/page-header';
 import { StatusBadge } from '../components/order-status';
 
 /**
@@ -204,7 +205,7 @@ export function ShopOrders({ auth }: { auth: AuthAdapter }) {
         header: 'Order Number',
         className: 'font-medium',
         render: (order: OrderSummary) => (
-          <a href={`/shop/orders/${order.id}`} className="text-primary hover:underline">
+          <a href={`/shop/orders/${order.id}`} className="whitespace-nowrap text-primary hover:underline">
             {order.orderNumber}
           </a>
         ),
@@ -260,9 +261,14 @@ export function ShopOrders({ auth }: { auth: AuthAdapter }) {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      <PageHeader
+        title="Orders"
+        description="Every order placed in your shop, from the moment it lands to the moment it reaches the customer."
+      />
+
       {/* ------------------------------------------------------------- tabs */}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+      <div className="console-tabs-scroll -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         {TABS.map((tab) => {
           const selected = tab.key === null ? !status : status === tab.key;
           const count = tab.key === null ? data?.totalActive ?? 0 : counts[tab.key] ?? 0;
@@ -275,15 +281,15 @@ export function ShopOrders({ auth }: { auth: AuthAdapter }) {
               className={cn(
                 'inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-4 py-2 text-sm transition-colors',
                 selected
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'bg-card text-foreground hover:bg-muted',
+                  ? 'border-white/[0.12] bg-white/[0.08] text-foreground'
+                  : 'border-transparent bg-transparent text-muted-foreground hover:bg-white/[0.04] hover:text-foreground',
               )}
             >
               {tab.label}
               <span
                 className={cn(
                   'rounded px-1.5 py-0.5 text-xs',
-                  selected ? 'bg-white/20' : 'bg-muted text-muted-foreground',
+                  selected ? 'bg-white/10 text-foreground' : 'bg-white/[0.04] text-muted-foreground',
                 )}
               >
                 {count}

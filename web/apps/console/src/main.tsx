@@ -12,6 +12,9 @@ import {
   type AuthAdapter,
 } from '@store-app/auth';
 
+import '@fontsource-variable/onest';
+import '@fontsource-variable/schibsted-grotesk';
+import '@fontsource-variable/jetbrains-mono';
 import '@store-app/ui/styles.css';
 import { Toaster } from '@store-app/ui';
 import { setTokenProvider } from '@store-app/api-client';
@@ -20,6 +23,7 @@ import './styles.css';
 import { AppShell } from './layouts/app-shell';
 import { NotFound } from './pages/not-found';
 import { LoginPage } from './pages/login';
+import { PreviewFramePage } from './pages/preview-frame';
 import { ForbiddenPage } from './pages/forbidden';
 import { ShopTheme } from './pages/shop-theme';
 import { ShopThemeCustomize } from './pages/shop-theme-customize';
@@ -71,6 +75,12 @@ const auth: AuthAdapter = createKeycloakAdapter(consoleAuthConfig);
  * tenant filter, so editing local storage gains a user nothing.
  */
 const router = createBrowserRouter([
+  {
+    // The editor's preview iframe. Outside the shell on purpose: no sidebar, no auth round trip —
+    // it renders only what the editor posts to it from the same origin.
+    path: '/preview-frame',
+    element: <PreviewFramePage />,
+  },
   {
     path: '/login',
     element: <LoginPage auth={auth} />,

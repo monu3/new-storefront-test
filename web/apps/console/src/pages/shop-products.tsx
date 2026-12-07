@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { EllipsisVertical, Eye, Pencil, Plus, Search, Share2, SlidersHorizontal } from 'lucide-react';
 
+import { PageHeader } from '../components/page-header';
 import { ShareSheet } from '../components/share-sheet';
 
 import { authorizedFetch } from '@store-app/auth';
@@ -231,7 +232,42 @@ export function ShopProducts({ auth }: { auth: AuthAdapter }) {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      <PageHeader
+        title="Products"
+        description="Everything you sell, how much of it is left, and what customers see. Drafts stay hidden until you publish them."
+        actions={
+          <Button asChild>
+            <a href="/shop/products/new">
+              <Plus className="size-4" aria-hidden />
+              New product
+            </a>
+          </Button>
+        }
+      />
+
+      <div className="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/[0.07] bg-white/[0.02] p-1">
+        {STATUSES.map((option) => {
+          const active = (option.key ?? null) === (status ?? null);
+          return (
+            <button
+              key={option.label}
+              type="button"
+              onClick={() => setParam({ status: option.key, page: 0 })}
+              aria-pressed={active}
+              className={cn(
+                'h-7 shrink-0 rounded-full px-3 text-[12px] font-medium transition-colors',
+                active
+                  ? 'bg-white/[0.09] text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="flex flex-wrap items-center gap-3">
         <form
           className="relative min-w-[280px] flex-1"
@@ -252,14 +288,6 @@ export function ShopProducts({ auth }: { auth: AuthAdapter }) {
             className="pl-9"
           />
         </form>
-
-        <a
-          href="/shop/products/new"
-          className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-        >
-          <Plus className="size-4" aria-hidden />
-          Add new product
-        </a>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -285,27 +313,6 @@ export function ShopProducts({ auth }: { auth: AuthAdapter }) {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline">
-              <SlidersHorizontal className="size-4" aria-hidden />
-              Filter
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {STATUSES.map((option) => (
-              <DropdownMenuItem
-                key={option.label}
-                onSelect={() => setParam({ status: option.key, page: 0 })}
-              >
-                {option.label}
-                {((option.key ?? null) === (status as never)) ? (
-                  <span className="ml-auto text-xs text-muted-foreground">current</span>
-                ) : null}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
 
       {sharing ? (
@@ -361,10 +368,10 @@ export function ShopProducts({ auth }: { auth: AuthAdapter }) {
 function ProductStatus({ status }: { status: string }) {
   const style =
     status === 'ACTIVE'
-      ? { pill: 'bg-emerald-50 text-emerald-800 ring-emerald-200', dot: 'bg-emerald-500', label: 'Live' }
+      ? { pill: 'bg-success/10 text-success ring-success/20', dot: 'bg-success', label: 'Live' }
       : status === 'DRAFT'
-        ? { pill: 'bg-muted text-muted-foreground ring-border', dot: 'bg-muted-foreground/60', label: 'Draft' }
-        : { pill: 'bg-muted text-muted-foreground ring-border', dot: 'bg-muted-foreground/30', label: 'Archived' };
+        ? { pill: 'bg-white/[0.05] text-muted-foreground ring-white/10', dot: 'bg-muted-foreground/60', label: 'Draft' }
+        : { pill: 'bg-white/[0.025] text-muted-foreground/70 ring-white/[0.06]', dot: 'bg-muted-foreground/40', label: 'Archived' };
   return (
     <span
       className={cn(
