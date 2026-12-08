@@ -89,6 +89,33 @@ const shopName = 'Phase1 Corner Store';
 const shopNameHits = await page.getByText(shopName, { exact: false }).count();
 check('theme previews render this shop', shopNameHits >= 2, `${shopNameHits} occurrences`);
 
+check(
+  'the theme library is a named section',
+  (await page.getByRole('heading', { name: 'Choose a new look', exact: true }).count()) === 1,
+);
+check(
+  'the library can be filtered by category',
+  (await page.getByRole('group', { name: 'Filter templates by category' }).count()) === 1,
+);
+
+// The full-page preview is the decision surface: a card can show a hero, this has to render the
+// whole storefront in a real frame and scroll. Open one and read the shop name inside it.
+const previewButton = page.getByRole('button', { name: 'Preview theme', exact: true }).first();
+if (await previewButton.count()) {
+  await previewButton.click();
+  await page.waitForTimeout(3500);
+  check('template preview opens a dialog', (await page.getByRole('dialog').count()) === 1);
+  const previewFrame = page.frameLocator('iframe').first();
+  check(
+    'template preview renders the real storefront',
+    (await previewFrame.getByText(shopName, { exact: false }).count()) >= 1,
+  );
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(800);
+} else {
+  check('template preview opens a dialog', false, 'no Preview theme button found');
+}
+
 if (SHOTS) await page.screenshot({ path: `${DIR}/gallery.png`, fullPage: true });
 
 console.log('\nAPPEARANCE: customiser');
@@ -104,10 +131,12 @@ check(
 );
 
 // The preview must be the shop's own storefront, not a mock. "Phase1 Corner Store" is the real
-// shop name; the old mock said "Your shop".
+// shop name; the old mock said "Your shop". The preview is a real iframe now, so the text has to
+// be read inside the frame rather than from the page.
+const editorFrame = page.frameLocator('iframe').first();
 check(
   'live preview is the real storefront',
-  (await page.getByText(shopName, { exact: false }).count()) >= 1,
+  (await editorFrame.getByText(shopName, { exact: false }).count()) >= 1,
 );
 
 const publish = page.getByRole('button', { name: /Publish changes/ });
@@ -115,9 +144,9 @@ check('nothing to publish on a clean draft', await publish.isDisabled());
 
 const tabs = [
   ['Header', /Show shop name/],
-  ['Banners', /announcement|hero|banner/i],
-  ['Sections', /Your sections, in order/],
-  ['Fonts & colours', /These colours are your shop/],
+  ['Hero & banners', /announcement|hero|banner/i],
+  ['Page sections', /Your sections, in order/],
+  ['Style', /Colour palette/],
   ['Advanced', /No problems found|Checks/],
 ];
 

@@ -6656,3 +6656,110 @@ of the later stage.
 - Lint is not runnable in this workspace (above).
 - Standing backlog unchanged: campaign effects in quotes, tax reports, pickup at checkout,
   per-template full-page preview, Pages / Menus / Blog.
+
+## Appendix AQ — Stage 2: appearance you can decide from (8 Dec 2026)
+
+Stage 1 made the console legible. Stage 2 makes **Appearance → Themes** the product's main feature,
+and the unit of decision is no longer a card's hero image: it is the whole storefront. The owner
+previews first, chooses second and customises third. The customer portal's shared coffee shell is
+untouched; this appendix is about the appearance gallery, the customiser and the renderer they
+both use.
+
+### The gallery is a decision, not a wall
+
+- **The current live theme is a compact hero**, not another card in the grid: live badge, publish
+  date, `Customize`, `Preview` and `Open store`, with the unpublished-draft link beside it.
+- **The theme library follows immediately**, with search, category filters that carry counts, and a
+  `Choose a new look` heading. Cards are taller and preview more of the page; hovering reveals a
+  preview overlay. **Drafts moved below the library** so the thing an owner came to browse is above
+  the fold rather than under four old drafts.
+- **Installed means open, not reinstall.** A template already in this shop says `Open draft` or
+  `Customize live theme`; clicking it opens that theme. Installing the same template twice is no
+  longer possible by accident, and the live copy wins when a template was installed more than once.
+- **The full-page preview is the decision surface.** `theme-preview-dialog.tsx` renders the real
+  `PreviewFrame` with a desktop/phone toggle, installed state and one primary action. A template's
+  card can only show its top; the dialog shows the entire storefront.
+- The dialog's preview now fills its flex area (`h-full`) so the scroller's `max-height: 100%`
+  resolves against a definite height. Before that fix the iframe was clipped at the fold with no
+  way to scroll: the dialog looked complete and was not.
+
+### The customiser
+
+- **The preview is the real storefront**, in an iframe, not a scaled mock: `PreviewFrame` renders
+  the same sections the customer app does, at 1280px or 390px. Clicking a section in the preview
+  selects it for the inspector.
+- **Phone is the default below 1024px** in the customiser, and below 768px in the gallery dialog.
+  Desktop remains the default on a desktop, and the toggle is explicit either way.
+- **The tabs describe the job**: `Header`, `Hero & banners`, `Page sections`, `Style`, `Advanced`.
+  The old `Sections` / `Fonts & colours` split hid the banners in a list of everything.
+- **Style starts with presets.** Eight palettes set every surface together, four font pairs and four
+  corner radii are one click each, and a readability ratio shows what the result will cost. Fine-
+  tune fields remain for an owner who wants a specific value. This is the difference between a
+  colour picker and a decision an ordinary shop owner can make.
+- **A draft can be saved without publishing.** `Save draft` writes the document; `Publish changes`
+  is the atomic live swap and is disabled when the draft is clean. A live theme still cannot be
+  saved as a document, because the server refuses it; publishing is the only live write.
+- **The theme switcher keeps the URL in sync** (`?theme=`), and switching away from unsaved edits
+  asks first. Undo and redo sit beside the save actions.
+
+### Tokens, sections and the storefront
+
+- `tokens.ts` **derives every surface token from the theme's own colours** (`card`, `secondary`,
+  `muted-foreground`, `popover`, `input`, `ring`, foreground) instead of inheriting the coffee
+  palette's surfaces. That is what makes the preview and the live storefront agree, and it is why
+  a light theme no longer gets dark-theme muted text.
+- **Announcement bars are full-bleed** outside the theme's page-width column; the header stays in
+  the column. A bar that stops at the column looks like a card, not an announcement.
+- **Product placeholders are branded, not grey.** A radial tint from the shop's primary, a white
+  monogram plate and stronger text contrast make an unphotographed catalogue look deliberate.
+  Editorial cards get the larger plate; bordered grids keep the compact one.
+- **Product and category grids are responsive.** Phones get two columns, tablets three, and the
+  configured four (or more) only from `lg`. At 375px a four-column product grid gave every card
+  about 85px and clipped every product name to five letters.
+- **Unimplemented sections no longer lie to customers.** Newsletter, testimonials, countdown and
+  custom HTML returned developer notes (`arrives with notifications in Phase 4`, etc.). They now
+  return nothing, and the registry marks them unimplemented so the customiser does not offer them.
+  The six shipped templates that carried a newsletter had it removed; the seeder reconciled the
+  existing rows without changing publication state.
+
+### Verification
+
+```
+workspace typecheck  10/10 packages
+check-ui             ALL PAGES OK
+check-contrast       CONTRAST OK (dashboard, products, orders, landing, shops, search)
+check-appearance     APPEARANCE OK (no console errors; gallery, dialog, customiser and
+                     all five tabs; phone overflow 0px in both screens)
+template audit       13/13 templates rendered in this shop's gallery, at 1269-1280px and
+                     390px: no horizontal overflow, a footer, and no developer-note text
+phone product grid   2 columns at 375px (was 4); category grid 2 columns (was 4)
+dialog preview       scroller 1928px content in a 728px viewport, scrolled to the footer
+install path         Use this theme -> draft id; reopening says Open draft -> the same id;
+                     Remove deleted only that draft and left the live theme alone
+backend              no Java changed in Stage 2. The last clean run is Stage 1's 6,097 tests,
+                     0 failures, 0 errors, 0 skipped; it was not re-run for a frontend-only
+                     appendix.
+lint                 unavailable in this workspace: the console has no `eslint` binary and
+                     the customer's `next lint` exits non-zero. Not caused by this appendix.
+```
+
+`check-appearance.mjs` was updated for the renamed tabs and for the two new surfaces: it now opens
+a template preview and reads the shop name **inside the iframe**, checks the library heading and
+category filters, and reads the customiser preview through `frameLocator` rather than looking for
+DOM text that no longer exists. The checks follow the shipped UI.
+
+Visual passes were taken at 1600×1000 and 390×844 across the gallery, the preview dialog, the
+customiser in desktop and phone mode, the full-screen preview and the live storefront. The
+storefront pass covers the sticky header, the full-bleed announcement bar, category and product
+grids, carousel, feature list, footer and the mobile two-column layout.
+
+### What is not done
+
+- **Pages, Menus and Blog** remain deferred; the appearance surface does not pretend they exist.
+- Newsletter, testimonials, countdown and custom HTML need real backends before they can be
+  offered again; hiding them is the honest state, not the finished feature.
+- **Lint** is still not runnable in this workspace (above).
+- The standing backlog is unchanged otherwise: campaign effects in `QuoteService`, tax reports,
+  pickup at checkout, a server-side cursor for the 1,001-row low-stock response, the Inter
+  decision, the intermittent `/` 404 after the customer callback, and the single-card console
+  login. **Per-template full-page preview** is no longer on it: the preview dialog is that feature.

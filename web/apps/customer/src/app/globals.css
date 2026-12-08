@@ -90,3 +90,12 @@
     border-color: hsl(var(--border));
   }
 }
+
+/* The product rail scrolls sideways on a phone. A visible OS scrollbar under it looks like a
+ * second, broken page bar, so hide it in both the storefront and the customiser preview. */
+.storefront-scroller {
+  scrollbar-width: none;
+}
+.storefront-scroller::-webkit-scrollbar {
+  display: none;
+}

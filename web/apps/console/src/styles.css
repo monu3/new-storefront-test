@@ -546,3 +546,12 @@ h4 {
 .console-tabs-scroll::-webkit-scrollbar {
   display: none;
 }
+
+/* The storefront's horizontal product rail. It belongs on a phone, not as a grey bar under a
+ * desktop row; the same class is used by the customer app so both render alike. */
+.storefront-scroller {
+  scrollbar-width: none;
+}
+.storefront-scroller::-webkit-scrollbar {
+  display: none;
+}

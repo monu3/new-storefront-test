@@ -98,14 +98,6 @@
         }
       },
       {
-        "id": "newsletter",
-        "type": "newsletter",
-        "props": {
-          "heading": "New pieces, once a month",
-          "subheading": "What came into the shop, and who made it."
-        }
-      },
-      {
         "id": "footer",
         "type": "site-footer",
         "props": {

@@ -100,6 +100,26 @@ export function ThemeRenderer({
   // how a storefront ends up silently blank.
   const invalid = issues.length > 0;
 
+  // The announcement bar is a band, not a content column. Rendering it inside the page width
+  // left white margins beside the coloured strip on every wide screen, which read as a mistake
+  // rather than a design. The rest of the page keeps the theme's width.
+  const bars = resolved.filter((section) => section.section.type === 'announcement-bar');
+  const content = resolved.filter((section) => section.section.type !== 'announcement-bar');
+
+  const renderSection = (section: ResolvedSection) =>
+    editable ? (
+      <div
+        key={section.section.id}
+        data-section-id={section.section.id}
+        data-section-type={section.section.type}
+        style={{ display: 'contents' }}
+      >
+        <Section resolved={section} />
+      </div>
+    ) : (
+      <Section key={section.section.id} resolved={section} />
+    );
+
   return (
     <div
       /*
@@ -118,22 +138,10 @@ export function ThemeRenderer({
       // fight over one global variable.
       style={themeScopeStyle(theme.tokens) as CSSProperties}
     >
+      {bars.map(renderSection)}
       <div className={PAGE_WIDTH[theme.layout.width]}>
         {invalid ? <ThemeIssues issues={issues} visible={showIssues} shop={data.shopName} /> : null}
-        {resolved.map((section) =>
-          editable ? (
-            <div
-              key={section.section.id}
-              data-section-id={section.section.id}
-              data-section-type={section.section.type}
-              style={{ display: 'contents' }}
-            >
-              <Section resolved={section} />
-            </div>
-          ) : (
-            <Section key={section.section.id} resolved={section} />
-          ),
-        )}
+        {content.map(renderSection)}
         {invalid && resolved.length === 0 ? (
           // Nothing parsed, so nothing to show. A shop with an entirely invalid theme still gets a
           // storefront rather than a white page.
@@ -176,15 +184,21 @@ export function ShopFrame({ config, data, children }: ShopFrameProps) {
   const resolved = resolveSections(theme.sections, data, theme.layout);
   const top = resolved.filter((r) => FRAME_TOP.has(r.section.type));
   const bottom = resolved.filter((r) => FRAME_BOTTOM.has(r.section.type));
+  // Same band rule as the home page: the announcement is full-bleed, the header stays in the column.
+  const topBars = top.filter((r) => r.section.type === 'announcement-bar');
+  const topHeader = top.filter((r) => r.section.type !== 'announcement-bar');
 
   return (
     <div
       className="min-h-dvh bg-background pb-16 text-foreground"
       style={themeScopeStyle(theme.tokens) as CSSProperties}
     >
-      {top.length > 0 ? (
+      {topBars.map((section) => (
+        <Section key={section.section.id} resolved={section} />
+      ))}
+      {topHeader.length > 0 ? (
         <div className={PAGE_WIDTH[theme.layout.width]}>
-          {top.map((section) => (
+          {topHeader.map((section) => (
             <Section key={section.section.id} resolved={section} />
           ))}
         </div>

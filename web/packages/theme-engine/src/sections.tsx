@@ -138,7 +138,7 @@ function ProductCard({
             alt={product.name}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-            fallback={<ProductPlaceholder name={product.name} />}
+            fallback={<ProductPlaceholder name={product.name} size={editorial ? 'lg' : 'md'} />}
           />
         </div>
         <div
@@ -205,6 +205,18 @@ function ProductGrid({ resolved }: SectionProps) {
   const { section, products, layout } = resolved;
   const columns = Math.min(Math.max(num(section.props, 'columns', 4), 1), 6);
 
+  // A four-column desktop grid is the right density for a shop, and the wrong one for a phone:
+  // at 375px each card is about 85px wide and every product name is clipped to five letters.
+  // The configured column count now applies from `lg`; phones get two, tablets three.
+  const gridClass =
+    columns === 1
+      ? 'grid-cols-1'
+      : columns === 2
+        ? 'grid-cols-2'
+        : columns === 3
+          ? 'grid-cols-2 sm:grid-cols-3'
+          : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4';
+
   if (products.length === 0) {
     return <EmptySection label="No products to show yet" />;
   }
@@ -212,10 +224,7 @@ function ProductGrid({ resolved }: SectionProps) {
   return (
     <Section resolved={resolved}>
       <SectionHeading display={resolved.layout.display} text={text(section.props, 'heading')} sub={text(section.props, 'subheading')} />
-      <div
-        className="grid gap-4"
-        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
-      >
+      <div className={`grid gap-4 ${gridClass}`}>
         {products.map((p) => (
           <ProductCard key={p.id ?? p.name} product={p} card={layout.card} />
         ))}
@@ -236,7 +245,7 @@ function ProductCarousel({ resolved }: SectionProps) {
       <SectionHeading display={resolved.layout.display} text={text(section.props, 'heading')} sub={text(section.props, 'subheading')} />
       {/* A scroll-snap row rather than a carousel with JS. The content is in the HTML either
           way, and a customer's swipe is a scroll the browser already handles. */}
-      <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
+      <div className="storefront-scroller flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
         {products.map((p) => (
           <div key={p.id ?? p.name} className="w-56 shrink-0 snap-start">
             <ProductCard product={p} card={layout.card} />
@@ -255,13 +264,17 @@ function CategoryGrid({ resolved }: SectionProps) {
     return <EmptySection label="No categories yet" />;
   }
 
+  const gridClass =
+    columns === 2
+      ? 'grid-cols-2'
+      : columns === 3
+        ? 'grid-cols-2 sm:grid-cols-3'
+        : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4';
+
   return (
     <Section resolved={resolved}>
       <SectionHeading display={resolved.layout.display} text={text(section.props, 'heading')} sub={text(section.props, 'subheading')} />
-      <div
-        className="grid gap-3"
-        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
-      >
+      <div className={`grid gap-3 ${gridClass}`}>
         {categories.map((c) => (
           <SafeHref
             key={c.code}
@@ -789,22 +802,12 @@ function Map({ resolved }: SectionProps) {
   );
 }
 
-function Newsletter({ resolved }: SectionProps) {
-  const { section, shop } = resolved;
-
-  return (
-    <section className="rounded-lg border bg-card p-6">
-      <h2 className="text-xl font-semibold">{text(section.props, 'heading', 'Stay in touch')}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {text(section.props, 'subheading', `Updates from ${shop.name}.`)}
-      </p>
-      {/* Not wired in Phase 3: there is no subscriber table yet, and a form that silently discards
-          an address would be worse than none. The section renders so the layout is complete. */}
-      <p className="mt-4 text-xs text-muted-foreground">
-        Newsletter signup arrives with notifications in Phase 4.
-      </p>
-    </section>
-  );
+function Newsletter(_props: SectionProps) {
+  // There is no subscriber table yet, and a form that silently discards an address would be worse
+  // than none. The section is hidden from the palette and from shipped templates; a theme saved
+  // before that change still contains the type, so rendering nothing is the honest result rather
+  // than showing the shop's customers a developer note.
+  return null;
 }
 
 function Countdown({ resolved }: SectionProps) {
@@ -833,16 +836,9 @@ function Testimonials({ resolved }: SectionProps) {
   const items = Array.isArray(section.props?.items) ? section.props.items : [];
 
   if (items.length === 0) {
-    // Reviews arrive in Phase 5. Saying so is better than an empty carousel, because an empty
-    // block reads as "this shop has no customers".
-    return (
-      <Section resolved={resolved}>
-        <SectionHeading display={resolved.layout.display} text={text(section.props, 'heading', 'What customers say')} />
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-          Customer reviews arrive in Phase 5.
-        </p>
-      </Section>
-    );
+    // Reviews are not wired yet. An empty block reads as "this shop has no customers", and a
+    // developer note reads worse; the section simply has nothing to say until reviews exist.
+    return null;
   }
 
   return (
@@ -885,16 +881,12 @@ function SocialFeed() {
   return <EmptySection label="Social feed is not available yet" />;
 }
 
-function HtmlSection({ resolved }: SectionProps) {
-  // Deliberately renders nothing but a notice. A `html` section with raw markup needs the
-  // sanitiser the plan defers to Phase 9 (D15); rendering it now would be shipping the XSS that
-  // deferral exists to prevent, and the schema accepting the prop is enough for a saved theme not
-  // to lose its data in the meantime.
-  const html = text(resolved.section.props, 'html');
-  if (!html) {
-    return null;
-  }
-  return <EmptySection label="Custom HTML is saved but not rendered until the sanitiser ships" />;
+function HtmlSection(_props: SectionProps) {
+  // A `html` section with raw markup needs the sanitiser the plan defers to Phase 9 (D15).
+  // Rendering it now would ship the XSS that deferral exists to prevent, and showing the owner a
+  // developer note on the storefront is not an acceptable placeholder. The schema still accepts
+  // the prop, so a saved theme does not lose its data while the feature waits.
+  return null;
 }
 
 function SiteHeader({ resolved }: SectionProps) {

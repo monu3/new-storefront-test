@@ -85,14 +85,6 @@
         }
       },
       {
-        "id": "newsletter",
-        "type": "newsletter",
-        "props": {
-          "heading": "First look at new pieces",
-          "subheading": "One email a month. New arrivals, restocks, nothing else."
-        }
-      },
-      {
         "id": "footer",
         "type": "site-footer",
         "props": {

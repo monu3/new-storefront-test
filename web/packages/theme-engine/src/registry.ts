@@ -140,7 +140,7 @@ export const SECTION_DEFINITIONS: Record<SectionType, SectionDefinition> = {
     description: 'Customer quotes. Reads from real reviews once they exist.',
     group: 'Social proof',
     defaultProps: { source: 'reviews', limit: 6 },
-    implemented: true,
+    implemented: false,
   },
   faq: {
     type: 'faq',
@@ -160,7 +160,7 @@ export const SECTION_DEFINITIONS: Record<SectionType, SectionDefinition> = {
     description: 'An email signup form.',
     group: 'Marketing',
     defaultProps: { heading: 'Join our list', subheading: 'New arrivals, once a month.' },
-    implemented: true,
+    implemented: false,
   },
   countdown: {
     type: 'countdown',
@@ -168,7 +168,7 @@ export const SECTION_DEFINITIONS: Record<SectionType, SectionDefinition> = {
     description: 'A timer counting to a sale deadline.',
     group: 'Marketing',
     defaultProps: { targetIso: '', heading: 'Sale ends in' },
-    implemented: true,
+    implemented: false,
   },
   'trust-badges': {
     type: 'trust-badges',
@@ -232,7 +232,7 @@ export const SECTION_DEFINITIONS: Record<SectionType, SectionDefinition> = {
     description: 'Raw HTML. Sanitised on render; no scripts, styles or iframes.',
     group: 'Content',
     defaultProps: { html: '' },
-    implemented: true,
+    implemented: false,
   },
   'site-footer': {
     type: 'site-footer',

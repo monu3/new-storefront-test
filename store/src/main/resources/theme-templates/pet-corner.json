@@ -92,14 +92,6 @@
         }
       },
       {
-        "id": "newsletter",
-        "type": "newsletter",
-        "props": {
-          "heading": "Join the pack",
-          "subheading": "New stock, and the occasional photo of a customer."
-        }
-      },
-      {
         "id": "footer",
         "type": "site-footer",
         "props": {

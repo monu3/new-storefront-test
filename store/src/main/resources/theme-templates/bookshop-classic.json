@@ -97,14 +97,6 @@
         }
       },
       {
-        "id": "newsletter",
-        "type": "newsletter",
-        "props": {
-          "heading": "New arrivals, once a month",
-          "subheading": "What came in, and what we are reading."
-        }
-      },
-      {
         "id": "footer",
         "type": "site-footer",
         "props": {

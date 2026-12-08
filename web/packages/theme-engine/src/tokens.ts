@@ -240,7 +240,104 @@ export function tokensToCssVariables(tokens: ThemeTokens): Record<string, string
     vars[foregroundVar] = readableForeground(background) === '#ffffff' ? '0 0% 100%' : '0 0% 0%';
   }
 
+  /*
+   * The surface tokens a theme does not carry itself.
+   *
+   * The schema has no `card`, `secondary`, `muted-foreground` or `popover` token, so `bg-card`,
+   * `bg-secondary` and `text-muted-foreground` used to resolve against the *host app's* palette.
+   * That made the same theme render differently in the two places it is shown: a category tile was
+   * white on the storefront (whose `--card` is white) and near-black in the customiser (whose
+   * `--card` is the console's dark card). The owner was judging a preview that could not tell the
+   * truth, and the dark tiles made every category label invisible.
+   *
+   * Derive the missing surfaces from the two colours a theme does define, and the preview, the
+   * storefront and a future embed all agree. Only fill a variable the theme did not set, so an
+   * explicit choice still wins.
+   */
+  const bg = typeof tokens.background === 'string' ? tokens.background : null;
+  const fg = typeof tokens.foreground === 'string'
+    ? tokens.foreground
+    : bg
+      ? readableForeground(bg)
+      : null;
+  if (bg && hexToHslTriplet(bg) !== null) {
+    const card = surfaceFor(bg);
+    const border =
+      typeof tokens.border === 'string' && hexToHslTriplet(tokens.border) !== null
+        ? tokens.border
+        : mixHex(bg, fg ?? readableForeground(bg), 0.12);
+    const muted = typeof tokens.muted === 'string' && hexToHslTriplet(tokens.muted) !== null
+      ? tokens.muted
+      : mixHex(bg, fg ?? readableForeground(bg), 0.05);
+    const mutedForeground = mutedForegroundFor(bg, fg ?? readableForeground(bg));
+
+    const derived: Record<string, string> = {
+      foreground: fg ?? readableForeground(bg),
+      card,
+      'card-foreground': fg ?? readableForeground(card),
+      popover: card,
+      'popover-foreground': fg ?? readableForeground(card),
+      secondary: muted,
+      'secondary-foreground': fg ?? readableForeground(muted),
+      'muted-foreground': mutedForeground,
+      input: border,
+      border,
+      ring:
+        typeof tokens.ring === 'string'
+          ? tokens.ring
+          : typeof tokens.primary === 'string'
+            ? tokens.primary
+            : fg ?? readableForeground(bg),
+    };
+
+    for (const [key, value] of Object.entries(derived)) {
+      const cssVar = `--${key}`;
+      if (vars[cssVar] !== undefined) continue;
+      const triplet = hexToHslTriplet(value);
+      if (triplet !== null) vars[cssVar] = triplet;
+    }
+  }
+
   return vars;
+}
+
+/**
+ * A card colour that sits on the page rather than disappearing into it.
+ *
+ * <p>Light themes keep a near-white card even when the page is parchment or blush, because that
+ * lift is what makes a product tile read as a tile. Dark themes get a barely lifted surface for the
+ * same reason. The result is always a real colour, never `transparent`, so contrast is computable.
+ */
+function surfaceFor(background: string): string {
+  return relativeLuminance(background) > 0.5
+    ? mixHex(background, '#ffffff', 0.25)
+    : mixHex(background, '#ffffff', 0.06);
+}
+
+/**
+ * Secondary copy: a readable mix of the theme's own text and page colour.
+ *
+ * <p>65% of the text colour on a light page lands around #5f6664, which clears 4.5:1 on the
+ * templates' tinted backgrounds; using a fixed grey would fail on the darker ones.
+ */
+function mutedForegroundFor(background: string, foreground: string): string {
+  return mixHex(foreground, background, 0.65);
+}
+
+/** Mixes two hex colours. `weight` is the share of `a` (0 = all b, 1 = all a). */
+function mixHex(a: string, b: string, weight: number): string {
+  const left = normaliseHex(a);
+  const right = normaliseHex(b);
+  if (!left || !right) return a;
+
+  const channel = (hex: string, start: number) => parseInt(hex.slice(start, start + 2), 16);
+  const mix = (start: number) => {
+    const value = channel(left, start) * weight + channel(right, start) * (1 - weight);
+    return Math.round(Math.min(255, Math.max(0, value)))
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${mix(1)}${mix(3)}${mix(5)}`;
 }
 
 /** `primaryForeground` -> `--primary-foreground`, matching the names in `styles.css`. */

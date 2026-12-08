@@ -109,17 +109,23 @@ export function ProductPlaceholder({
   label?: string | null;
   size?: 'sm' | 'md' | 'lg';
 }) {
-  const text = size === 'lg' ? 'text-6xl' : size === 'sm' ? 'text-sm' : 'text-3xl';
+  const text = size === 'lg' ? 'text-4xl' : size === 'sm' ? 'text-sm' : 'text-2xl';
+  const badge =
+    size === 'lg' ? 'size-24' : size === 'sm' ? 'size-9' : 'size-16';
   return (
     <div
       role="img"
       aria-label={`${name} — no photo yet`}
-      className="relative flex h-full w-full flex-col items-center justify-center gap-2 overflow-hidden bg-gradient-to-br from-primary/10 via-muted to-secondary"
+      className="relative flex h-full w-full flex-col items-center justify-center gap-2 overflow-hidden"
+      style={{
+        backgroundImage:
+          'radial-gradient(circle at 28% 18%, hsl(var(--primary) / 0.20), transparent 54%), linear-gradient(135deg, hsl(var(--primary) / 0.11), hsl(var(--muted)))',
+      }}
     >
       <svg
         viewBox="0 0 24 24"
         aria-hidden
-        className="absolute right-3 top-3 size-4 text-primary/30"
+        className="absolute right-3 top-3 size-4 text-primary/35"
         fill="none"
         stroke="currentColor"
         strokeWidth={1.75}
@@ -130,11 +136,18 @@ export function ProductPlaceholder({
         <path d="M3 6h18" />
         <path d="M16 10a4 4 0 0 1-8 0" />
       </svg>
-      <span aria-hidden className={`${text} font-semibold tracking-tight text-primary/40`}>
-        {initials(name)}
+      {/* A plate rather than a faint letter in the corner: the square is the largest object in a
+          product card, and most new shops fill it with this until they photograph the product. */}
+      <span
+        aria-hidden
+        className={`grid ${badge} place-items-center rounded-full bg-background/70 ring-1 ring-primary/20 backdrop-blur-[1px]`}
+      >
+        <span className={`${text} font-semibold tracking-tight text-primary/80`}>
+          {initials(name)}
+        </span>
       </span>
       {label && size !== 'sm' ? (
-        <span aria-hidden className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+        <span aria-hidden className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
           {label}
         </span>
       ) : null}

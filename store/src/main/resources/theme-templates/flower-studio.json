@@ -87,14 +87,6 @@
         }
       },
       {
-        "id": "newsletter",
-        "type": "newsletter",
-        "props": {
-          "heading": "What's in season",
-          "subheading": "A short note when the growers change what they are cutting."
-        }
-      },
-      {
         "id": "footer",
         "type": "site-footer",
         "props": {

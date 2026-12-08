@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ExternalLink,
   ListTree,
+  Maximize2,
   Megaphone,
   Palette,
   PanelTop,
@@ -15,14 +16,20 @@ import type { Dashboard, ThemeDetail, ThemeView } from '@store-app/api-client';
 import { authorizedFetch, readEnv } from '@store-app/auth';
 import type { AuthAdapter } from '@store-app/auth';
 import {
+  contrastRatio,
   createSection,
   paletteGroups,
   parseTheme,
   sectionDefinition,
-  ThemeRenderer,
 } from '@store-app/theme-engine';
-import type { SectionType, StorefrontData, ThemeSection } from '@store-app/theme-engine';
-import { useThemeEditor } from '@store-app/state';
+import type {
+  SectionType,
+  StorefrontData,
+  ThemeConfig,
+  ThemeSection,
+  ThemeTokens,
+} from '@store-app/theme-engine';
+import { pageOfSection, useThemeEditor } from '@store-app/state';
 import {
   Badge,
   Button,
@@ -30,6 +37,10 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
   Input,
   Label,
   Select,
@@ -43,7 +54,13 @@ import {
 } from '@store-app/ui';
 
 import { SectionInspector, TokenField } from '../components/theme/editor-fields';
-import { ScaledPreview } from '../components/theme/scaled-preview';
+import { DeviceToggle, PreviewFrame } from '../components/theme/preview-frame';
+import type { PreviewDevice } from '../components/theme/preview-frame';
+import {
+  RADIUS_PRESETS,
+  STYLE_FONT_PAIRS,
+  STYLE_PALETTES,
+} from '../components/theme/style-presets';
 
 /**
  * The theme customiser — Dukaan's Appearance → Themes → Customize, in this project's palette.
@@ -68,7 +85,7 @@ import { ScaledPreview } from '../components/theme/scaled-preview';
 export function ShopThemeCustomize({ auth }: { auth: AuthAdapter }) {
   const editor = useThemeEditor();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
 
   const [themes, setThemes] = useState<ThemeView[]>([]);
   const [activeId, setActiveId] = useState<string | null>(params.get('theme'));
@@ -78,6 +95,10 @@ export function ShopThemeCustomize({ auth }: { auth: AuthAdapter }) {
   const [tab, setTab] = useState<TabKey>('header');
   const [previewData, setPreviewData] = useState<StorefrontData | null>(null);
   const [shopSlug, setShopSlug] = useState<string | null>(null);
+  const [device, setDevice] = useState<PreviewDevice>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 1024 ? 'phone' : 'desktop',
+  );
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const draft = editor.draft;
 
@@ -219,6 +240,64 @@ export function ShopThemeCustomize({ auth }: { auth: AuthAdapter }) {
     }
   }
 
+  /**
+   * Saves a draft without publishing it.
+   *
+   * <p>Only drafts can be saved this way; the server refuses to save a live theme, because its
+   * document is the one customers are reading. For a live theme the single Publish button is the
+   * save. A draft that is not published is otherwise lost on refresh, which is a harsh way to
+   * learn that "Edit draft" means "keep this tab open".
+   */
+  async function saveDraft() {
+    if (!draft || !activeId) return;
+    setBusy(true);
+    setStatus(null);
+    try {
+      const detail: ThemeDetail = await themeApi.save(activeId, JSON.stringify(draft));
+      editor.markSaved();
+      setIssues(detail.warnings ?? []);
+      setStatus('Draft saved. Customers still see your live theme until you publish.');
+      const list = await themeApi.list();
+      setThemes(list.themes);
+    } catch (error) {
+      setStatus(describeError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /**
+   * A click in the preview picks the section under the pointer.
+   *
+   * <p>This is the shortest path from "that bit looks wrong" to the field that changes it: the
+   * owner points at the banner, not at a list entry called "Hero". The matching tab opens, so the
+   * panel they land on is the one that can edit what they clicked.
+   */
+  function selectFromPreview(id: string) {
+    if (!draft) return;
+    const page = pageOfSection(draft, id);
+    if (page !== undefined) editor.setActivePage(page);
+    editor.select(id);
+    const section = draft.sections.find((s) => s.id === id)
+      ?? draft.pages.flatMap((p) => p.sections).find((s) => s.id === id);
+    if (section?.type === 'site-header') setTab('header');
+    else if (section?.type === 'announcement-bar' || section?.type === 'hero' || section?.type === 'promo-banner') setTab('banners');
+    else setTab('sections');
+  }
+
+  /** Switches the document being edited without losing an unsaved draft by accident. */
+  function switchTheme(id: string) {
+    if (id === activeId) return;
+    if (editor.dirty && !window.confirm('You have unpublished changes. Switch themes anyway?')) {
+      return;
+    }
+    setStatus(null);
+    const next = new URLSearchParams(params);
+    next.set('theme', id);
+    setParams(next, { replace: true });
+    setActiveId(id);
+  }
+
   function leave() {
     if (editor.dirty && !window.confirm('You have unpublished changes. Leave without publishing?')) {
       return;
@@ -288,13 +367,20 @@ export function ShopThemeCustomize({ auth }: { auth: AuthAdapter }) {
           <Button variant="outline" onClick={editor.redo} disabled={!editor.future.length}>
             Redo
           </Button>
-          <Button variant="outline" onClick={openStorefront} disabled={!shopSlug}>
+          <Button variant="outline" onClick={() => setPreviewOpen(true)}>
             <ExternalLink className="mr-1.5 size-4" aria-hidden />
             Preview
           </Button>
-          {/* One button, and it says what it does. "Save draft" and "Publish" side by side invited
-              the question "which one?", which is not a question a shop owner should have to reason
-              about to change a colour. */}
+          {/* A draft can be saved without going live. A live theme cannot: its document is the one
+              customers are reading, so Publish is the save. */}
+          {activeTheme?.published ? null : (
+            <Button variant="outline" onClick={() => void saveDraft()} disabled={busy || !editor.dirty}>
+              {busy ? 'Saving…' : 'Save draft'}
+            </Button>
+          )}
+          {/* One publish button, and it says what it does. "Save draft" and "Publish" side by side
+              invited the question "which one?", which is not a question a shop owner should have to
+              reason about to change a colour. */}
           <Button onClick={() => void publish()} disabled={busy || !editor.dirty}>
             {busy ? 'Publishing…' : 'Publish changes'}
           </Button>
@@ -322,7 +408,23 @@ export function ShopThemeCustomize({ auth }: { auth: AuthAdapter }) {
             <p className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
               Theme
             </p>
-            <p className="truncate px-3 pb-2 text-sm font-semibold">{activeTheme?.name ?? '—'}</p>
+            {themes.length > 1 ? (
+              <Select value={activeId ?? undefined} onValueChange={switchTheme}>
+                <SelectTrigger className="mx-2 mb-2 h-8 text-xs" aria-label="Theme being edited">
+                  <SelectValue placeholder="Choose a theme" />
+                </SelectTrigger>
+                <SelectContent>
+                  {themes.map((theme) => (
+                    <SelectItem key={theme.id} value={theme.id}>
+                      {theme.name}
+                      {theme.published ? ' · Live' : ' · Draft'}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <p className="truncate px-3 pb-2 text-sm font-semibold">{activeTheme?.name ?? '—'}</p>
+            )}
             <nav
               aria-label="Customiser sections"
               className="grid grid-cols-2 gap-1 lg:flex lg:flex-col"
@@ -367,22 +469,50 @@ export function ShopThemeCustomize({ auth }: { auth: AuthAdapter }) {
 
         {/* ---------------------------------------------------------- preview */}
         <Card className="h-fit min-w-0 overflow-hidden lg:sticky lg:top-4">
-          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 py-3">
-            <CardTitle className="text-sm">Live preview</CardTitle>
-            <span className="text-[11px] text-muted-foreground">Scaled desktop view</span>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 py-3">
+            <div>
+              <CardTitle className="text-sm">Live preview</CardTitle>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                Click a section to edit it
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <DeviceToggle value={device} onChange={setDevice} />
+              <button
+                type="button"
+                aria-label="Open full-screen preview"
+                title="Open full-screen preview"
+                onClick={() => setPreviewOpen(true)}
+                className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
+              >
+                <Maximize2 className="size-3.5" aria-hidden />
+              </button>
+            </div>
           </CardHeader>
           <CardContent className="bg-secondary/40 p-3">
-            {/* The same component the storefront renders. Not a mock-up of it. */}
+            {/* The same component the storefront renders, in a real iframe window: a 390px frame
+                really is a phone, so the header wraps and the grid drops columns as a customer
+                sees it. Clicking a section selects it for editing. */}
             {previewData ? (
-              // Scaled, not constrained: the page is laid out at a real desktop width, because a
-              // narrow box here would still be laid out by media queries against the *browser's*
-              // width and would show a layout no customer ever sees.
-              <ScaledPreview
-                config={draft}
-                data={previewData}
-                mode="full"
-                className="max-h-[70vh] overflow-x-hidden overflow-y-auto rounded-xl border border-border bg-white"
-              />
+              <div className="space-y-2">
+                {((previewData.latestProducts?.length ?? 0) === 0 &&
+                  (previewData.featuredProducts?.length ?? 0) === 0) ? (
+                  <p className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">
+                    Your shop has no published products yet, so the product sections are empty.
+                    Add a product to judge the layout properly.
+                  </p>
+                ) : null}
+                <PreviewFrame
+                  config={draft}
+                  data={previewData}
+                  page={editor.activePage}
+                  device={device}
+                  selectedId={editor.selectedSectionId}
+                  onSelect={selectFromPreview}
+                  className="rounded-xl border border-border"
+                  maxHeight="72vh"
+                />
+              </div>
             ) : (
               // A preview with no data is a preview of nothing: every commerce section renders its
               // empty state and the owner judges a layout against zero products. Saying so plainly
@@ -555,58 +685,11 @@ export function ShopThemeCustomize({ auth }: { auth: AuthAdapter }) {
             </>
           ) : null}
 
-          {tab === 'appearance' ? (
-            <Card>
-              <CardHeader className="py-3">
-                <CardTitle className="text-sm">Fonts &amp; colours</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-xs text-muted-foreground">
-                  These colours are your shop&rsquo;s identity. Text colour is worked out for you, so
-                  buttons stay readable whatever you choose.
-                </p>
-                <TokenField
-                  label="Primary"
-                  hint="Buttons, links and prices"
-                  value={draft.tokens.primary ?? '#7a5240'}
-                  onChange={(primary) => editor.updateTokens({ primary })}
-                />
-                <TokenField
-                  label="Background"
-                  hint="The page behind everything"
-                  value={draft.tokens.background ?? '#ffffff'}
-                  onChange={(background) => editor.updateTokens({ background })}
-                />
-                <TokenField
-                  label="Accent"
-                  hint="Badges, highlights and sale tags"
-                  value={draft.tokens.accent ?? '#c8a27a'}
-                  onChange={(accent) => editor.updateTokens({ accent })}
-                />
-                <div>
-                  <Label htmlFor="radius">Corner radius</Label>
-                  <Input
-                    id="radius"
-                    className="mt-1"
-                    value={draft.tokens.radius ?? '0.5rem'}
-                    onChange={(e) => editor.updateTokens({ radius: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="font">Body font</Label>
-                  <Input
-                    id="font"
-                    className="mt-1"
-                    value={draft.tokens.fontBody ?? 'Inter'}
-                    onChange={(e) => editor.updateTokens({ fontBody: e.target.value })}
-                  />
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    A safe system font is used automatically if this one is not installed on the
-                    visitor&rsquo;s device.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+          {tab === 'style' ? (
+            <StylePanel
+              draft={draft}
+              onChange={(tokens) => editor.updateTokens(tokens)}
+            />
           ) : null}
 
           {tab === 'advanced' ? (
@@ -659,11 +742,65 @@ export function ShopThemeCustomize({ auth }: { auth: AuthAdapter }) {
           ) : null}
         </div>
       </div>
+
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="flex h-[92vh] w-[min(1500px,calc(100vw-2rem))] max-w-none flex-col gap-0 p-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 pr-12">
+            <div>
+              <DialogTitle className="text-sm font-semibold">
+                Preview · {activeTheme?.name ?? 'Your theme'}
+              </DialogTitle>
+              <DialogDescription className="mt-0.5 text-xs text-muted-foreground">
+                This is your draft. Customers still see the published theme until you publish.
+              </DialogDescription>
+            </div>
+            <DeviceToggle value={device} onChange={setDevice} />
+          </div>
+          <div className="min-h-0 flex-1 overflow-hidden bg-secondary/40 p-3">
+            {previewData ? (
+              <PreviewFrame
+                config={draft}
+                data={previewData}
+                page={editor.activePage}
+                device={device}
+                selectedId={editor.selectedSectionId}
+                onSelect={selectFromPreview}
+                maxHeight="100%"
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                Loading your shop&rsquo;s products for the preview…
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3">
+            <p className="text-xs text-muted-foreground">
+              Click a section in the preview to jump straight to its settings.
+            </p>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={openStorefront} disabled={!shopSlug}>
+                <ExternalLink className="mr-1.5 size-4" aria-hidden />
+                Open live store
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => {
+                  setPreviewOpen(false);
+                  void publish();
+                }}
+                disabled={busy || !editor.dirty}
+              >
+                {busy ? 'Publishing…' : 'Publish changes'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
-type TabKey = 'header' | 'banners' | 'sections' | 'appearance' | 'advanced';
+type TabKey = 'header' | 'banners' | 'sections' | 'style' | 'advanced';
 
 const TABS: ReadonlyArray<{
   key: TabKey;
@@ -671,11 +808,240 @@ const TABS: ReadonlyArray<{
   icon: typeof PanelTop;
 }> = [
   { key: 'header', label: 'Header', icon: PanelTop },
-  { key: 'banners', label: 'Banners', icon: Megaphone },
-  { key: 'sections', label: 'Sections', icon: ListTree },
-  { key: 'appearance', label: 'Fonts & colours', icon: Palette },
+  { key: 'banners', label: 'Hero & banners', icon: Megaphone },
+  { key: 'sections', label: 'Page sections', icon: ListTree },
+  { key: 'style', label: 'Style', icon: Palette },
   { key: 'advanced', label: 'Advanced', icon: Settings2 },
 ];
+
+/**
+ * The Style tab: complete starting points, then fine-tuning.
+ *
+ * <p>An owner does not want six independent colour fields. They want "warm", "clean", "premium" —
+ * and they want the result to still be readable. Each palette sets every surface together, so the
+ * one choice cannot produce white text on a pale yellow button. The raw pickers are still here,
+ * one disclosure down, for the owner who does have a brand colour.
+ */
+function StylePanel({
+  draft,
+  onChange,
+}: {
+  draft: ThemeConfig;
+  onChange: (tokens: Partial<ThemeTokens>) => void;
+}) {
+  const tokens = draft.tokens;
+  const ratio = contrastRatio(
+    tokens.foreground ?? '#000000',
+    tokens.background ?? '#ffffff',
+  );
+  const same = (a?: string, b?: string) => (a ?? '').toLowerCase() === (b ?? '').toLowerCase();
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader className="py-3">
+          <CardTitle className="text-sm">Colour palette</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-xs text-muted-foreground">
+            A complete set: background, text, buttons and highlights are chosen to work together.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {STYLE_PALETTES.map((palette) => {
+              const active =
+                same(palette.tokens.primary, tokens.primary) &&
+                same(palette.tokens.background, tokens.background);
+              return (
+                <button
+                  key={palette.name}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChange(palette.tokens)}
+                  className={cn(
+                    'rounded-lg border p-2.5 text-left transition-colors',
+                    active
+                      ? 'border-primary bg-primary/5'
+                      : 'border-border hover:border-white/[0.18] hover:bg-white/[0.03]',
+                  )}
+                >
+                  <span className="flex gap-1">
+                    {[palette.tokens.primary, palette.tokens.background, palette.tokens.accent].map(
+                      (colour, index) => (
+                        <span
+                          key={index}
+                          aria-hidden
+                          className="size-5 rounded-full ring-1 ring-inset ring-white/25"
+                          style={{ backgroundColor: colour }}
+                        />
+                      ),
+                    )}
+                  </span>
+                  <span className="mt-2 block text-xs font-medium">{palette.name}</span>
+                  <span className="block text-[10px] text-muted-foreground">{palette.note}</span>
+                </button>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="py-3">
+          <CardTitle className="text-sm">Fonts</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-xs text-muted-foreground">
+            Headings and body text are paired. These families ship with most phones and computers,
+            so nothing waits for a download.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {STYLE_FONT_PAIRS.map((pair) => {
+              const active =
+                same(pair.heading, tokens.fontHeading) && same(pair.body, tokens.fontBody);
+              return (
+                <button
+                  key={pair.name}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChange({ fontHeading: pair.heading, fontBody: pair.body })}
+                  className={cn(
+                    'rounded-lg border p-2.5 text-left transition-colors',
+                    active
+                      ? 'border-primary bg-primary/5'
+                      : 'border-border hover:border-white/[0.18] hover:bg-white/[0.03]',
+                  )}
+                >
+                  <span
+                    className="block text-xl leading-none"
+                    style={{ fontFamily: pair.heading }}
+                    aria-hidden
+                  >
+                    Aa
+                  </span>
+                  <span className="mt-2 block text-xs font-medium">{pair.name}</span>
+                  <span className="block text-[10px] text-muted-foreground">{pair.note}</span>
+                </button>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="py-3">
+          <CardTitle className="text-sm">Corners</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-4 gap-2">
+            {RADIUS_PRESETS.map((preset) => {
+              const active = same(preset.value, tokens.radius);
+              return (
+                <button
+                  key={preset.name}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChange({ radius: preset.value })}
+                  className={cn(
+                    'flex flex-col items-center gap-1.5 rounded-lg border py-2.5 text-[11px] transition-colors',
+                    active
+                      ? 'border-primary bg-primary/5 text-foreground'
+                      : 'border-border text-muted-foreground hover:border-white/[0.18] hover:text-foreground',
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className="block size-7 border-2 border-primary/50 bg-primary/10"
+                    style={{ borderRadius: preset.value }}
+                  />
+                  {preset.name}
+                </button>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="py-3">
+          <CardTitle className="text-sm">Readability</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-1.5">
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <span>Text on background</span>
+            <span
+              className={cn(
+                'font-mono text-xs',
+                ratio !== null && ratio >= 4.5 ? 'text-success' : 'text-warning',
+              )}
+            >
+              {ratio === null ? '—' : `${ratio.toFixed(1)}:1`}
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {ratio !== null && ratio >= 4.5
+              ? 'Above the 4.5:1 minimum for body text.'
+              : 'Below 4.5:1. Change the text or background colour for easier reading.'}
+          </p>
+        </CardContent>
+      </Card>
+
+      <details className="rounded-xl border border-border bg-card p-4">
+        <summary className="cursor-pointer text-sm font-medium">Fine-tune colours</summary>
+        <div className="mt-4 space-y-4">
+          <p className="text-xs text-muted-foreground">
+            Start from a palette above, then adjust one colour if your brand needs it.
+          </p>
+          <TokenField
+            label="Primary"
+            hint="Buttons, links and prices"
+            value={tokens.primary ?? '#7a5240'}
+            onChange={(primary) => onChange({ primary })}
+          />
+          <TokenField
+            label="Background"
+            hint="The page behind everything"
+            value={tokens.background ?? '#ffffff'}
+            onChange={(background) => onChange({ background })}
+          />
+          <TokenField
+            label="Text"
+            hint="Headings and body copy"
+            value={tokens.foreground ?? '#10201d'}
+            onChange={(foreground) => onChange({ foreground })}
+          />
+          <TokenField
+            label="Accent"
+            hint="Badges, highlights and sale tags"
+            value={tokens.accent ?? '#c8a27a'}
+            onChange={(accent) => onChange({ accent })}
+          />
+          <div>
+            <Label htmlFor="radius">Custom corner radius</Label>
+            <Input
+              id="radius"
+              className="mt-1"
+              value={tokens.radius ?? '0.5rem'}
+              onChange={(e) => onChange({ radius: e.target.value })}
+            />
+          </div>
+          <div>
+            <Label htmlFor="font">Body font</Label>
+            <Input
+              id="font"
+              className="mt-1"
+              value={tokens.fontBody ?? 'Inter'}
+              onChange={(e) => onChange({ fontBody: e.target.value })}
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              A safe system font is used automatically if this one is not installed on the
+              visitor&rsquo;s device.
+            </p>
+          </div>
+        </div>
+      </details>
+    </div>
+  );
+}
 
 function sectionDefinitionLabel(section: ThemeSection): string {
   return sectionDefinition(section.type).label;

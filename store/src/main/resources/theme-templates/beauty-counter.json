@@ -88,14 +88,6 @@
         }
       },
       {
-        "id": "newsletter",
-        "type": "newsletter",
-        "props": {
-          "heading": "The routine guide",
-          "subheading": "A short monthly note on what to use, and in what order."
-        }
-      },
-      {
         "id": "footer",
         "type": "site-footer",
         "props": {
