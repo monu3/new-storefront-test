@@ -50,7 +50,8 @@
           "cta": {
             "label": "Shop the racks",
             "href": "#products"
-          }
+          },
+          "imageUrl": "demo:hardware/hero"
         }
       },
       {

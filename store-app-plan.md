@@ -6763,3 +6763,59 @@ grids, carousel, feature list, footer and the mobile two-column layout.
   pickup at checkout, a server-side cursor for the 1,001-row low-stock response, the Inter
   decision, the intermittent `/` 404 after the customer callback, and the single-card console
   login. **Per-template full-page preview** is no longer on it: the preview dialog is that feature.
+
+## Appendix AR — Recognisable theme art and motion (8 Dec 2026)
+
+Stage 2 made themes choosable. The shipped templates still had no images: a hero referencing
+`asset:HERO/main` resolves to nothing until that shop uploads an asset, so the largest surface on
+every home page was the typographic fallback. This pass gives each template a real visual on
+install, without stock-photo licences or a network dependency.
+
+### `demo:` art
+
+- `demo-art.tsx` is a small local illustration system. A template says `demo:grocery/hero`; the
+  renderer draws a grocery still life from the template's own palette instead of loading a file.
+- Fourteen scenes cover the fourteen templates: grocery, fashion, electronics, café, beauty,
+  home, jewellery, books, sports, general market, pets, flowers, hardware and pharmacy.
+- The same scene renders at three crops: `hero` (4:3), `story` (a tighter detail for
+  image-with-text) and `wide` (for full-bleed overlay heroes). `<DemoArt>` is a pure
+  component, so the console preview and the live storefront draw identical art.
+- Objects are filled with `hsl(var(--card))` and outlined in the theme's `--primary`; background
+  washes use primary at low opacity. A cream florist theme and a blue electronics theme get the
+  same drawings in completely different clothes.
+- All fourteen templates now carry hero art; the six with an image-with-text section fill it too.
+  Uploading a real image through the media picker replaces the demo reference normally.
+
+### Marks and motion
+
+- **Category tiles** get a line mark matched to the category's words (cup for coffee, bottle for
+  dairy, bowl for grains, jar for spices, and so on, with a shopping bag fallback), plus a small
+  hover rotation.
+- **Product placeholders** keep the monogram plate and gain a faint category mark behind it, so
+  an unphotographed grid hints at what each card is rather than repeating one abstract square.
+- **Sale badges** show the actual discount percentage on discounted products.
+- **Motion** is one orchestrated hero entrance (`sf-enter`), a slow drift for two small art
+  accents (`sf-float`), and a three-pixel card lift on hover. Reduced-motion turns all of it off.
+  There are deliberately no scroll-triggered reveals: the same renderer runs inside scaled
+  gallery previews, where a view timeline is not the page's.
+
+### Verification
+
+```
+workspace typecheck  10/10 packages
+check-ui             ALL PAGES OK
+check-contrast       CONTRAST OK (dashboard, products, orders, landing, shops, search)
+check-appearance     APPEARANCE OK (no console errors)
+template overflow    13/13 templates, desktop and 390px: 0px
+visual art review    six scenes at full size, plus the gallery card at 412px
+backend              no Java changed; the dev server was restarted to re-seed the template
+                     resources, and the validator accepted every `demo:` reference
+```
+
+### What is not done
+
+- These are illustrations, not photography. A shop that wants photographs still uploads its own;
+  the demo art exists so a new shop is never empty on day one.
+- The motion is intentionally modest; a per-template choreography is possible but would be a
+  different design decision, and would need its own reduced-motion pass.
+- Pages / Menus / Blog, lint and the standing backlog are unchanged from Appendix AQ.

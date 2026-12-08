@@ -47,7 +47,7 @@
         "props": {
           "heading": "Your neighbourhood pharmacy",
           "subheading": "Genuine medicines, dispensed by licensed pharmacists. Send your prescription and a pharmacist will confirm before delivery.",
-          "imageUrl": "asset:HERO/main",
+          "imageUrl": "demo:pharmacy/hero",
           "cta": {
             "label": "Browse medicines",
             "href": "#products"

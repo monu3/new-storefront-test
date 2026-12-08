@@ -50,7 +50,8 @@
           "cta": {
             "label": "Shop the gear",
             "href": "#products"
-          }
+          },
+          "imageUrl": "demo:sports/hero"
         }
       },
       {

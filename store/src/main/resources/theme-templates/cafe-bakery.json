@@ -47,7 +47,7 @@
         "props": {
           "heading": "Coffee, bread and something sweet",
           "subheading": "A neighbourhood bakery and café. Order a loaf, a box of pastries or beans for the week.",
-          "imageUrl": "asset:HERO/main",
+          "imageUrl": "demo:cafe/hero",
           "cta": {
             "label": "See today's counter",
             "href": "#products"
@@ -60,7 +60,7 @@
         "props": {
           "heading": "Baked before sunrise",
           "body": "The first dough is mixed at four. By the time we open, the sourdough has had its rise and the croissants are cool enough to pack. Whatever is left at six goes to the shelter on the corner.",
-          "imageUrl": "",
+          "imageUrl": "demo:cafe/story",
           "imagePosition": "left"
         }
       },

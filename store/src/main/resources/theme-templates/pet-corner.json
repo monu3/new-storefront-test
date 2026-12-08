@@ -47,7 +47,7 @@
         "props": {
           "heading": "Everything for the ones with paws",
           "subheading": "Food, litter, toys and the small things you run out of on a Sunday evening.",
-          "imageUrl": "asset:HERO/main",
+          "imageUrl": "demo:pets/hero",
           "cta": {
             "label": "Shop for your pet",
             "href": "#products"

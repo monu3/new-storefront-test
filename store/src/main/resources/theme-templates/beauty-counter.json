@@ -47,7 +47,7 @@
         "props": {
           "heading": "Skincare that earns its place",
           "subheading": "A short shelf of products we have used ourselves — cleansers, serums and sunscreens for Nepal's dust and sun.",
-          "imageUrl": "asset:HERO/main",
+          "imageUrl": "demo:beauty/hero",
           "cta": {
             "label": "Shop the shelf",
             "href": "#products"

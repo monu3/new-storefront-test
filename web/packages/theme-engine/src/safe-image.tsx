@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { CategoryGlyph } from './demo-art';
+
 /**
  * An image that degrades to a placeholder instead of a broken-image icon.
  *
@@ -103,10 +105,13 @@ function initials(name: string): string {
 export function ProductPlaceholder({
   name,
   label,
+  category,
   size = 'md',
 }: {
   name: string;
   label?: string | null;
+  /** The shop category, used for the faint product-type mark behind the monogram. */
+  category?: string | null;
   size?: 'sm' | 'md' | 'lg';
 }) {
   const text = size === 'lg' ? 'text-4xl' : size === 'sm' ? 'text-sm' : 'text-2xl';
@@ -136,6 +141,12 @@ export function ProductPlaceholder({
         <path d="M3 6h18" />
         <path d="M16 10a4 4 0 0 1-8 0" />
       </svg>
+      {category && size !== 'sm' ? (
+        <CategoryGlyph
+          label={category}
+          className="absolute left-1/2 top-1/2 h-1/2 w-1/2 -translate-x-1/2 -translate-y-1/2 text-primary opacity-[0.09]"
+        />
+      ) : null}
       {/* A plate rather than a faint letter in the corner: the square is the largest object in a
           product card, and most new shops fill it with this until they photograph the product. */}
       <span

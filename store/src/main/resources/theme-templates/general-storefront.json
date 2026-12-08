@@ -47,7 +47,7 @@
         "props": {
           "heading": "Your shop, online",
           "subheading": "Browse what we stock and order for delivery across Nepal.",
-          "imageUrl": "asset:HERO/main",
+          "imageUrl": "demo:general/hero",
           "cta": {
             "label": "Shop now",
             "href": "#products"
@@ -79,7 +79,7 @@
         "props": {
           "heading": "Why shop with us",
           "body": "We are a shop on your street, not a warehouse on the other side of the world. Orders placed before four are packed the same day, and there is a person here who answers the phone.",
-          "imageUrl": "",
+          "imageUrl": "demo:general/story",
           "imagePosition": "left"
         }
       },

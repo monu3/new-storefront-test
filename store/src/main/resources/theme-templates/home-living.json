@@ -47,7 +47,7 @@
         "props": {
           "heading": "Things for the home you actually live in",
           "subheading": "Ceramics, linen and small furniture, chosen for daily use rather than the shelf.",
-          "imageUrl": "asset:HERO/main",
+          "imageUrl": "demo:home/hero",
           "cta": {
             "label": "Shop the house",
             "href": "#products"
@@ -60,7 +60,7 @@
         "props": {
           "heading": "Made by hand, used every day",
           "body": "Most of what we stock comes from workshops within a day's drive — potters in Bhaktapur, a weaver in Patan, a carpenter who will repair what he sold you. We buy in small numbers and we know who made each piece.",
-          "imageUrl": "",
+          "imageUrl": "demo:home/story",
           "imagePosition": "left"
         }
       },

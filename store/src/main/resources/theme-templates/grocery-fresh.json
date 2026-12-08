@@ -47,7 +47,7 @@
         "props": {
           "heading": "Fresh vegetables, daily essentials",
           "subheading": "Picked this morning and delivered the same day across Kathmandu Valley. No minimum order.",
-          "imageUrl": "asset:HERO/main",
+          "imageUrl": "demo:grocery/hero",
           "cta": {
             "label": "Shop the market",
             "href": "#products"

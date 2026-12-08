@@ -99,3 +99,65 @@
 .storefront-scroller::-webkit-scrollbar {
   display: none;
 }
+
+/* Storefront motion. One entrance for the hero, a slow drift for the small art accents, and
+ * hover feedback that answers the pointer. The same rules live in the console so the
+ * customiser preview and the live storefront move alike. */
+@keyframes sf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes sf-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.sf-enter {
+  animation: sf-rise 0.7s cubic-bezier(0.22, 0.75, 0.2, 1) both;
+}
+.sf-enter-delay {
+  animation-delay: 0.12s;
+}
+.sf-float,
+.sf-float-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sf-float 7s ease-in-out infinite;
+}
+.sf-float-slow {
+  animation-duration: 11s;
+}
+.sf-card-lift {
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease,
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+.sf-card-lift:hover {
+  transform: translateY(-3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-enter,
+  .sf-float,
+  .sf-float-slow {
+    animation: none !important;
+  }
+  .sf-card-lift {
+    transition: none;
+  }
+  .sf-card-lift:hover {
+    transform: none;
+  }
+}

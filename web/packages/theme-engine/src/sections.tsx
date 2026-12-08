@@ -13,6 +13,7 @@
 
 import type { ReactNode } from 'react';
 
+import { CategoryGlyph, DemoArt, isDemoImage } from './demo-art';
 import { formatPrice, sectionImageUrl } from './resolve';
 import { ProductPlaceholder, SafeImage } from './safe-image';
 import type { ProductSummary, ResolvedSection } from './resolve';
@@ -117,6 +118,16 @@ function ProductCard({
     </div>
   );
 
+  const compareAt = product.compareAt ?? 0;
+  const off = discounted && compareAt > product.price
+    ? Math.max(1, Math.round((1 - product.price / compareAt) * 100))
+    : 0;
+  const saleBadge = off > 0 ? (
+    <span className="absolute left-3 top-3 z-10 rounded-full bg-primary px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-primary-foreground shadow-sm">
+      -{off}%
+    </span>
+  ) : null;
+
   if (card !== 'bordered') {
     // Borderless and editorial cards carry no chrome at all: the photograph is the object, and a
     // border around every product makes a fashion shop look like a spreadsheet.
@@ -124,12 +135,12 @@ function ProductCard({
     return (
       <SafeHref
         href={href}
-        className={`group flex flex-col gap-3 text-card-foreground ${
+        className={`sf-card-lift group flex flex-col gap-3 text-card-foreground ${
           unavailable ? 'opacity-60' : ''
         }`}
       >
         <div
-          className={`${
+          className={`relative ${
             editorial ? 'aspect-[3/4]' : 'aspect-square'
           } w-full overflow-hidden rounded-[var(--radius)] bg-muted`}
         >
@@ -138,8 +149,15 @@ function ProductCard({
             alt={product.name}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-            fallback={<ProductPlaceholder name={product.name} size={editorial ? 'lg' : 'md'} />}
+            fallback={
+              <ProductPlaceholder
+                name={product.name}
+                category={product.categoryLabel}
+                size={editorial ? 'lg' : 'md'}
+              />
+            }
           />
+          {saleBadge}
         </div>
         <div
           className={
@@ -174,18 +192,19 @@ function ProductCard({
   return (
     <SafeHref
       href={href}
-      className={`group flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-shadow hover:shadow-md ${
+      className={`sf-card-lift group flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground transition-shadow hover:shadow-md ${
         unavailable ? 'opacity-60' : ''
       }`}
     >
-      <div className="aspect-square w-full overflow-hidden bg-muted">
+      <div className="relative aspect-square w-full overflow-hidden bg-muted">
         <SafeImage
           src={product.imageUrl}
           alt={product.name}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-          fallback={<ProductPlaceholder name={product.name} />}
+          fallback={<ProductPlaceholder name={product.name} category={product.categoryLabel} />}
         />
+        {saleBadge}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-4">
         {product.categoryLabel ? (
@@ -279,12 +298,15 @@ function CategoryGrid({ resolved }: SectionProps) {
           <SafeHref
             key={c.code}
             href={`/s/${shop.slug}/c/${c.code.toLowerCase()}`}
-            className={
+            className={`sf-card-lift group ${
               layout.card === 'bordered'
                 ? 'flex flex-col items-center justify-center gap-1 rounded-lg border bg-card p-6 text-center transition-colors hover:bg-muted'
                 : 'flex flex-col items-center justify-center gap-1 border-b border-border py-6 text-center transition-colors hover:text-primary'
-            }
+            }`}
           >
+            <span className="mb-1 grid size-12 place-items-center rounded-full bg-primary/10 text-primary transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105">
+              <CategoryGlyph label={c.label} className="size-6" />
+            </span>
             <span className="text-sm font-medium">{c.label}</span>
             <span className="text-xs text-muted-foreground">{c.productCount} products</span>
           </SafeHref>
@@ -343,7 +365,7 @@ function Hero({ resolved }: SectionProps) {
     'mt-7 inline-flex h-12 items-center rounded-[var(--radius)] bg-primary px-7 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90';
 
   const copy = (centred: boolean) => (
-    <div className={centred ? 'mx-auto max-w-2xl text-center' : ''}>
+    <div className={`sf-enter ${centred ? 'mx-auto max-w-2xl text-center' : ''}`}>
       <h1 className={headingClass}>{text(section.props, 'heading', shop.name)}</h1>
       {text(section.props, 'subheading') ? (
         <p className="mt-4 text-base text-muted-foreground">{text(section.props, 'subheading')}</p>
@@ -364,23 +386,46 @@ function Hero({ resolved }: SectionProps) {
    * panel is also the honest fallback for an `overlay` hero whose image is missing: a solid block
    * with readable copy, rather than white text on a grey rectangle.
    */
+  // A panel hero is a typographic poster, but a poster with one framed picture is still a
+  // storefront. The art card sits on the primary block rather than replacing it, so the template
+  // keeps its bold colour field and gains something to look at.
+  const panelArt = image ? (
+    <div className="sf-enter sf-enter-delay relative overflow-hidden rounded-[var(--radius)] bg-background shadow-2xl shadow-black/20">
+      {isDemoImage(image) ? (
+        <DemoArt src={image} crop="hero" className="aspect-[4/3] h-full w-full" />
+      ) : (
+        <SafeImage
+          src={image}
+          alt=""
+          loading="eager"
+          className="aspect-[4/3] w-full object-cover"
+          fallbackClassName="flex aspect-[4/3] w-full items-center justify-center bg-muted text-5xl font-medium uppercase tracking-[0.24em] text-primary/60"
+          fallbackLabel={shop.name.slice(0, 2).toUpperCase()}
+        />
+      )}
+    </div>
+  ) : null;
+
   const panel = (
-    <section className="my-6 overflow-hidden rounded-[var(--radius)] bg-primary px-6 py-16 text-primary-foreground sm:px-12 sm:py-24">
-      <div className="max-w-3xl">
-        <h1 className={headingClass}>{text(section.props, 'heading', shop.name)}</h1>
-        {text(section.props, 'subheading') ? (
-          <p className="mt-4 max-w-xl text-base text-primary-foreground/80">
-            {text(section.props, 'subheading')}
-          </p>
-        ) : null}
-        {text(cta, 'label') ? (
-          <SafeHref shopSlug={resolved.shop.slug}
-            href={text(cta, 'href', '#products')}
-            className="mt-8 inline-flex h-12 items-center rounded-[var(--radius)] bg-primary-foreground px-7 text-sm font-medium text-primary transition-opacity hover:opacity-90"
-          >
-            {text(cta, 'label')}
-          </SafeHref>
-        ) : null}
+    <section className="my-6 overflow-hidden rounded-[var(--radius)] bg-primary px-6 py-14 text-primary-foreground sm:px-12 sm:py-20">
+      <div className={panelArt ? 'grid items-center gap-10 lg:grid-cols-[1.08fr_0.92fr]' : 'max-w-3xl'}>
+        <div className="sf-enter">
+          <h1 className={headingClass}>{text(section.props, 'heading', shop.name)}</h1>
+          {text(section.props, 'subheading') ? (
+            <p className="mt-4 max-w-xl text-base text-primary-foreground/80">
+              {text(section.props, 'subheading')}
+            </p>
+          ) : null}
+          {text(cta, 'label') ? (
+            <SafeHref shopSlug={resolved.shop.slug}
+              href={text(cta, 'href', '#products')}
+              className="mt-8 inline-flex h-12 items-center rounded-[var(--radius)] bg-primary-foreground px-7 text-sm font-medium text-primary transition-opacity hover:opacity-90"
+            >
+              {text(cta, 'label')}
+            </SafeHref>
+          ) : null}
+        </div>
+        {panelArt}
       </div>
     </section>
   );
@@ -395,17 +440,21 @@ function Hero({ resolved }: SectionProps) {
     }
     return (
       <section className="relative my-6 overflow-hidden rounded-[var(--radius)]">
-        <SafeImage
-          src={image}
-          alt=""
-          loading="eager"
-          className="h-[440px] w-full object-cover sm:h-[520px]"
-        />
+        {isDemoImage(image) ? (
+          <DemoArt src={image} crop="wide" className="sf-enter h-[440px] w-full sm:h-[520px]" />
+        ) : (
+          <SafeImage
+            src={image}
+            alt=""
+            loading="eager"
+            className="sf-enter h-[440px] w-full object-cover sm:h-[520px]"
+          />
+        )}
         <div
           className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent"
           aria-hidden
         />
-        <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10">
+        <div className="sf-enter sf-enter-delay absolute inset-x-0 bottom-0 p-6 sm:p-10">
           <div className="max-w-2xl text-white">
             <h1 className={headingClass}>{text(section.props, 'heading', shop.name)}</h1>
             {text(section.props, 'subheading') ? (
@@ -450,12 +499,18 @@ function Hero({ resolved }: SectionProps) {
     );
   }
 
-  const picture = (
+  const picture = isDemoImage(image) ? (
+    <DemoArt
+      src={image}
+      crop="hero"
+      className="sf-enter sf-enter-delay aspect-[4/3] w-full rounded-[var(--radius)]"
+    />
+  ) : (
     <SafeImage
       src={image}
       alt=""
       loading="eager"
-      className="aspect-[4/3] w-full rounded-[var(--radius)] object-cover"
+      className="sf-enter sf-enter-delay aspect-[4/3] w-full rounded-[var(--radius)] object-cover"
       /*
         A monogram plate rather than the words "Add a hero image". That copy was written for the
         owner and was being shown to customers; a large grey rectangle with an instruction in it
@@ -508,18 +563,26 @@ function AnnouncementBar({ resolved }: SectionProps) {
 function PromoBanner({ resolved }: SectionProps) {
   const { section } = resolved;
   const image = sectionImageUrl(resolved);
-  const overlay = Math.min(Math.max(num(section.props, 'overlay', 0.4), 0), 0.9);
+  // Demo art is a light illustration; the white promo copy needs a heavier scrim than a photo.
+  const overlay = Math.min(
+    Math.max(num(section.props, 'overlay', 0.4), isDemoImage(image) ? 0.5 : 0),
+    0.9,
+  );
 
   return (
     <section className="relative overflow-hidden rounded-[1.75rem]">
-      <SafeImage
-        src={image}
-        alt=""
-        loading="lazy"
-        className="h-56 w-full object-cover sm:h-72"
-        fallbackClassName="h-56 w-full bg-muted sm:h-72"
-        fallbackLabel=""
-      />
+      {isDemoImage(image) ? (
+        <DemoArt src={image} crop="wide" className="h-56 w-full sm:h-72" />
+      ) : (
+        <SafeImage
+          src={image}
+          alt=""
+          loading="lazy"
+          className="h-56 w-full object-cover sm:h-72"
+          fallbackClassName="h-56 w-full bg-muted sm:h-72"
+          fallbackLabel=""
+        />
+      )}
       {overlay > 0 ? (
         <div className="absolute inset-0 bg-black" style={{ opacity: overlay }} aria-hidden />
       ) : null}
@@ -595,7 +658,7 @@ function ImageWithText({ resolved }: SectionProps) {
   const right = text(section.props, 'imagePosition', 'left') === 'right';
 
   const copy = (
-    <div>
+    <div className="sf-enter">
       <h2 className="text-3xl font-semibold tracking-tight">{text(section.props, 'heading')}</h2>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         {text(section.props, 'body')}
@@ -615,12 +678,18 @@ function ImageWithText({ resolved }: SectionProps) {
     );
   }
 
-  const picture = (
+  const picture = isDemoImage(image) ? (
+    <DemoArt
+      src={image}
+      crop="story"
+      className="sf-enter sf-enter-delay aspect-[4/3] w-full rounded-[var(--radius)]"
+    />
+  ) : (
     <SafeImage
       src={image}
       alt=""
       loading="lazy"
-      className="aspect-[4/3] w-full rounded-[var(--radius)] object-cover"
+      className="sf-enter sf-enter-delay aspect-[4/3] w-full rounded-[var(--radius)] object-cover"
       fallbackClassName="flex aspect-[4/3] w-full items-center justify-center rounded-[var(--radius)] border border-border/70 bg-muted text-6xl font-medium uppercase tracking-[0.24em] text-primary/60"
       fallbackLabel={shop.name.slice(0, 2).toUpperCase()}
     />

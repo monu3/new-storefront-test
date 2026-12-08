@@ -47,7 +47,7 @@
         "props": {
           "heading": "Quiet pieces, made for every day",
           "subheading": "Small-batch clothing in natural fabrics. Cut in Kathmandu, delivered across Nepal.",
-          "imageUrl": "asset:HERO/main",
+          "imageUrl": "demo:fashion/hero",
           "cta": {
             "label": "Shop the collection",
             "href": "#products"
@@ -80,7 +80,7 @@
         "props": {
           "heading": "Made to be worn for years",
           "body": "We work with two workshops in the Valley and order in small runs. That keeps the fabrics good and the fit honest, and means you will not meet five people wearing your jacket.",
-          "imageUrl": "",
+          "imageUrl": "demo:fashion/story",
           "imagePosition": "right"
         }
       },

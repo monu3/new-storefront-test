@@ -47,7 +47,7 @@
         "props": {
           "heading": "Flowers for the days that matter",
           "subheading": "Hand-tied bouquets and seasonal stems, delivered across the Valley the same day.",
-          "imageUrl": "asset:HERO/main",
+          "imageUrl": "demo:flowers/hero",
           "cta": {
             "label": "See this week's flowers",
             "href": "#products"
@@ -70,7 +70,7 @@
         "props": {
           "heading": "Cut, conditioned and tied by hand",
           "body": "Stems arrive from two growers in Dhulikhel every morning. We condition them for a few hours, then tie each bouquet to order, so it opens at home rather than in the van.",
-          "imageUrl": "",
+          "imageUrl": "demo:flowers/story",
           "imagePosition": "left"
         }
       },

@@ -50,7 +50,8 @@
           "cta": {
             "label": "Browse the shop",
             "href": "#products"
-          }
+          },
+          "imageUrl": "demo:electronics/hero"
         }
       },
       {

@@ -47,7 +47,7 @@
         "props": {
           "heading": "A shelf for every reader",
           "subheading": "Fiction, history and children's books, chosen by people who read them. Ask us for a recommendation and we will actually answer.",
-          "imageUrl": "asset:HERO/main",
+          "imageUrl": "demo:books/hero",
           "cta": {
             "label": "Browse the shelves",
             "href": "#products"

@@ -50,7 +50,8 @@
           "cta": {
             "label": "View the collection",
             "href": "#products"
-          }
+          },
+          "imageUrl": "demo:jewellery/hero"
         }
       },
       {
@@ -69,7 +70,7 @@
         "props": {
           "heading": "Made in our workshop",
           "body": "Every piece is drawn, cast and finished by two goldsmiths we have worked with for eleven years. Repairs come back to the same bench, which is why we can promise them for as long as you own the piece.",
-          "imageUrl": "",
+          "imageUrl": "demo:jewellery/story",
           "imagePosition": "right"
         }
       },
