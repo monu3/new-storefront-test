@@ -6626,7 +6626,9 @@ phone overflow       gallery 0px, customiser 0px (was 242px); orders 0px after t
                      footer was allowed to wrap and the tab scrollbar was hidden
 lint                 unavailable in this workspace: console has no `eslint` binary installed and
                      the customer's `next lint` exits non-zero. Not caused by this appendix.
-backend              not re-run; this appendix changes no Java.
+backend              6,097 tests, 0 failures, 0 errors, 0 skipped. Stage 1 itself changes
+                     no Java; the clean run also covers the ThemeValidator change that
+                     arrived in the same working batch.
 ```
 
 `check-appearance` was updated for the product copy: the gallery heading is **Appearance** (was
